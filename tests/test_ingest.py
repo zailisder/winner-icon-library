@@ -119,6 +119,9 @@ class ImportTest(unittest.TestCase):
         for key in ["", "common", "Team", "a--b", "-bad", "bad-", "x/y", "x"*41]:
             with self.subTest(key=key), self.assertRaises(ValueError):
                 ingest(self.project_bundle({"id":key,"label":"无效"}, self.icon()), self.root)
+        for reserved in ("通用图标", "通用图片", "全部图标", "全部图片"):
+            with self.subTest(reserved=reserved), self.assertRaises(ValueError):
+                ingest(self.project_bundle({"id":"reserved","label":reserved}, self.icon()), self.root)
         for bad in [None, "title", {"id":"ok","label":" "}, {"id":"ok","label":1}]:
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 ingest(self.project_bundle(bad, self.icon()), self.root)

@@ -32,23 +32,32 @@
     });
   }
 
-  function makeIndex(catalog) {
-    if (!catalog || !Array.isArray(catalog.categories) || !Array.isArray(catalog.icons)) {
-      throw Error('图标清单格式有误。');
-    }
-    const projects = [{id:'common', label:'通用'}, ...(catalog.projects || [])];
+  const rasterTypes = new Map([['png','image/png'], ['jpg','image/jpeg'], ['webp','image/webp']]);
+  const safeName = value => typeof value === 'string' && /^[\p{L}\p{N}_-]+$/u.test(value);
+  const positive = value => Number.isSafeInteger(value) && value > 0;
+
+  function collection(projectRows, categoryRows, items, kind) {
+    if (!Array.isArray(categoryRows) || !Array.isArray(items)) throw Error('素材清单格式有误。');
+    const pictures = kind === 'image';
+    const projects = [{id:'common',label:pictures ? '通用图片' : '通用图标'}, ...projectRows];
     const projectLabels = new Map(projects.map(p => [p.id, p.label]));
-    const categories = new Map(catalog.categories.map(c => [c.id, c]));
+    const categories = new Map(categoryRows.map(c => [c.id, c]));
     const byName = new Map();
-    const entries = catalog.icons.map((meta, index) => {
-      const icon = {...meta, project:meta.project || 'common'};
+    const entries = items.map((meta, index) => {
+      const icon = {...meta, project:meta.project ?? 'common'};
       const category = categories.get(icon.category);
-      if (!category || !projectLabels.has(icon.project) || typeof icon.name !== 'string' ||
-          !/^[\p{L}\p{N}_-]+$/u.test(icon.name) || !/^[\p{L}\p{N}_-]+$/u.test(icon.category) || byName.has(icon.name)) {
-        throw Error('离线图标元数据有误。');
+      if (!category || !projectLabels.has(icon.project) || !safeName(icon.name) ||
+          !safeName(icon.category) || byName.has(icon.name)) {
+        throw Error('素材名称、分类或项目有误。');
       }
-      icon.path = 'icons/'+icon.category+'/'+icon.name+'.svg';
-      if (icon.hasOriginal) icon.originalPath = 'originals/'+icon.category+'/'+icon.name+'.svg';
+      if (pictures) {
+        const path = 'images/'+icon.category+'/'+icon.name+'.'+icon.format;
+        if (!rasterTypes.has(icon.format) || icon.path !== path ||
+            ![icon.width,icon.height,icon.bytes].every(positive)) throw Error('图片文件信息有误。');
+      } else {
+        icon.path = 'icons/'+icon.category+'/'+icon.name+'.svg';
+        if (icon.hasOriginal) icon.originalPath = 'originals/'+icon.category+'/'+icon.name+'.svg';
+      }
       const text = [icon.name, icon.label, ...(icon.tags || []), category.label, category.english,
                     projectLabels.get(icon.project)].join(' ').toLowerCase();
       const entry = {icon, index, text};
@@ -80,15 +89,31 @@
         for (const category of categories.values()) {
           const icons = group.get(category.id);
           if (!icons) continue;
-          branch.categories.push({...copy(category), count:icons.length, icons});
+          branch.categories.push({...copy(category), count:icons.length, [pictures ? 'images' : 'icons']:icons});
           branch.count += icons.length;
         }
         tree.push(branch);
       }
       return tree;
     }
-    return {byName, api:{projects:() => copy(projects), categories:() => copy(catalog.categories),
-                         list, navigation}};
+    return {byName, projects, categories:categoryRows, list, navigation};
+  }
+
+  function makeIndex(catalog) {
+    const projects = catalog.projects || [];
+    const icons = collection(projects, catalog.categories, catalog.icons, 'icon');
+    const images = collection(projects, catalog.imageCategories ?? [], catalog.images ?? [], 'image');
+    function select({kind='icon'} = {}) {
+      if (kind === 'image') return images;
+      if (kind === 'icon') return icons;
+      throw TypeError('kind 必须为 icon 或 image。');
+    }
+    return {icons, images, api:{
+      projects:options => options ? copy(select(options).projects) : [{id:'common',label:'通用'}, ...copy(projects)],
+      categories:options => copy(select(options).categories),
+      list:options => select(options).list(options),
+      navigation:options => select(options).navigation(options)
+    }};
   }
 
   function fromCatalog(catalog) {
@@ -111,34 +136,63 @@
     if (!Number.isSafeInteger(catalog.perPack) || catalog.perPack < 1) {
       throw Error('离线图标清单分页格式有误。');
     }
-    const {byName, api} = makeIndex(catalog);
+    const {icons, images, api} = makeIndex(catalog);
+    for (const {icon} of images.byName.values()) {
+      if (!Number.isSafeInteger(icon.pack) || icon.pack < Math.ceil(catalog.icons.length/catalog.perPack)) {
+        throw Error('离线图片包编号有误。');
+      }
+    }
     const packs = new Map();
-    async function svg(name, options = {}) {
-      const entry = byName.get(name);
-      if (!entry) throw Error('找不到图标：' + name);
-      const n = Math.floor(entry.index / catalog.perPack);
+    function loadPack(n) {
       if (!packs.has(n)) {
         const key = 'pack-' + n;
         if (!blocks.has(key)) throw Error('离线 HTML 缺少图标包：' + n);
         packs.set(n, unzip(blocks.get(key)));
         blocks.delete(key);
       }
-      const pack = await packs.get(n);
+      return packs.get(n);
+    }
+    async function svg(name, options = {}) {
+      const entry = icons.byName.get(name);
+      if (!entry) throw Error('找不到图标：' + name);
+      const n = Math.floor(entry.index / catalog.perPack);
+      const pack = await loadPack(n);
       const pair = pack[entry.index % catalog.perPack];
       if (!Array.isArray(pair) || typeof pair[0] !== 'string') throw Error('图标包数据有误。');
       return render((options.original && pair[1]) || pair[0], entry.icon, options);
     }
 
+    async function image(name) {
+      const found = images.byName.get(name);
+      if (!found) throw Error('找不到图片：' + name);
+      const meta = found.icon;
+      const pack = await loadPack(meta.pack);
+      const data = pack?.[0]?.[0];
+      const prefix = 'data:'+rasterTypes.get(meta.format)+';base64,';
+      if (typeof data !== 'string' || !data.startsWith(prefix)) throw Error('图片数据格式不匹配。');
+      const raw = data.slice(prefix.length);
+      if (raw.length !== 4*Math.ceil(meta.bytes/3) || !/^[A-Za-z0-9+/]+={0,2}$/.test(raw) ||
+          raw.length*3/4 - (raw.endsWith('==') ? 2 : raw.endsWith('=') ? 1 : 0) !== meta.bytes) {
+        throw Error('图片数据长度或编码有误。');
+      }
+      const head = atob(raw.slice(0,16));
+      const valid = meta.format === 'png' ? head.startsWith('\x89PNG\r\n\x1a\n') :
+                    meta.format === 'jpg' ? head.startsWith('\xff\xd8\xff') :
+                    head.startsWith('RIFF') && head.slice(8,12) === 'WEBP';
+      if (!valid) throw Error('图片文件类型与清单不一致。');
+      return data;
+    }
+
     async function mount(element, name, options = {}) {
       const source = await svg(name, options);
       const img = element.ownerDocument.createElement('img');
-      img.alt = byName.get(name).icon.label || name;
+      img.alt = icons.byName.get(name).icon.label || name;
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(source);
       element.replaceChildren(img);
       return img;
     }
 
-    return Object.freeze({...api, svg, mount});
+    return Object.freeze({...api, svg, mount, image});
   }
 
   async function open(path) {

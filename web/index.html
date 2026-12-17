@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Winner Icons · 图标库</title>
+<title>Winner Icons · 图标与图片素材库</title>
 <link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="style.css">
 <script defer src="catalog.js"></script>
@@ -12,17 +12,17 @@
 </head>
 <body>
 <header>
-  <button id="menu" class="square" aria-label="展开图标分类" data-icon="menu"></button>
+  <button id="menu" class="square" aria-label="展开素材分类" data-icon="menu"></button>
   <a href="./index.html" class="brand"><img src="logo.svg" width="33" height="33" alt="">Winner Icons</a>
-  <nav><a href="./index.html" aria-current="page">图标库</a><button id="guide">接入指南</button></nav>
+  <nav><a href="./index.html" aria-current="page">素材库</a><button id="guide">接入指南</button></nav>
   <div class="actions">
-    <button id="import" class="plain"><i data-icon="figma"></i>设计稿导入</button>
-    <a id="archive" class="btn" href="winner-icons.zip" download><i data-icon="download"></i><span>下载图标包</span></a>
+    <button id="import" aria-label="设计稿导入" class="plain"><i data-icon="figma"></i>设计稿导入</button>
+    <a id="archive" aria-label="下载全部图标和图片" class="btn" href="winner-icons.zip" download><i data-icon="download"></i><span>下载素材包</span></a>
     <button id="theme" class="square" data-icon="moon" aria-label="切换深色模式"></button>
   </div>
 </header>
 <div class="workspace">
-  <aside id="sidebar" aria-label="图标分类">
+  <aside id="sidebar" aria-label="素材分类">
     <button id="all-projects" class="folder"><i data-icon="all"></i><span>全部图标</span><small></small></button>
     <div id="projects"></div>
   </aside>
@@ -32,16 +32,22 @@
       <label class="source-wrap"><select id="source" aria-label="图标来源"></select><i data-icon="down"></i></label>
     </div>
     <div class="titlebar">
-      <h1 id="title">全部图标</h1><span id="count" aria-live="polite"></span>
+      <div id="asset-tabs" role="tablist" aria-label="素材类型">
+        <button id="icons-tab" role="tab" aria-selected="true" aria-controls="asset-panel" data-kind="icon">图标<small></small></button>
+        <button id="images-tab" role="tab" aria-selected="false" aria-controls="asset-panel" data-kind="image">图片<small></small></button>
+      </div>
       <div class="seg" id="styles" aria-label="图标样式">
        <button data-style="all" aria-pressed="true">全部</button><button data-style="outline" aria-pressed="false">线性</button><button data-style="filled" aria-pressed="false">面性</button>
       </div>
     </div>
+    <div id="asset-panel" role="tabpanel" aria-labelledby="icons-tab">
+    <h1 id="title">全部图标</h1>
     <div id="tiles"></div>
-    <div id="empty" hidden><i data-icon="search"></i><h2>没有找到匹配的图标</h2><button class="btn" id="clear-all">清除筛选条件</button></div>
+    <div id="empty" hidden><i data-icon="search"></i><h2>没有找到匹配的图标</h2><p hidden></p><button class="btn" id="clear-all">清除筛选条件</button><button class="btn" id="learn-import" hidden><i data-icon="figma"></i>查看导入方式</button></div>
     <div id="pages"><button class="btn" id="prev">上一页</button><label>第 <input id="page" type="number" min="1" aria-label="页码"> / <span id="max"></span> 页</label><button id="next" class="btn">下一页</button></div>
+    </div>
   </main>
-  <aside id="inspector" aria-label="图标详情">
+  <aside id="inspector" aria-label="素材详情">
     <button class="square" data-icon="close" id="dismiss" aria-label="关闭详情"></button>
     <div id="no-selection" hidden>选择图标查看详情</div>
     <div id="details">
@@ -52,6 +58,7 @@
         <div class="backdrops"><button data-bg="light" aria-label="浅色预览"></button><button data-bg="dark" aria-label="深色预览"></button></div>
         <button class="square" id="zoom" data-icon="expand" aria-label="放大预览"></button>
       </div>
+      <div id="icon-controls">
       <div class="sectionTitle"><h3>自定义</h3><button id="reset" class="plain"><i data-icon="reset"></i>重置</button></div>
       <label class="line" for="size">图标尺寸<div class="numeric"><input id="size" type="number" min="8" max="256" value="24" aria-label="图标尺寸"> px</div></label>
       <div id="sizes"></div>
@@ -69,9 +76,14 @@
         <button id="svg" class="btn primary"><i data-icon="download"></i>下载 SVG</button>
         <button id="png" class="btn"><i data-icon="download"></i>下载 PNG</button>
       </div>
+      </div>
+      <div id="image-controls" hidden>
+        <dl><div><dt>图片尺寸</dt><dd id="dimensions"></dd></div><div><dt>图片格式</dt><dd id="image-type"></dd></div><div><dt>文件大小</dt><dd id="image-bytes"></dd></div></dl>
+        <div class="downloads"><button class="btn primary" id="image-download"><i data-icon="download"></i>下载原图</button></div>
+      </div>
       <section id="code">
         <div class="sectionTitle"><h3>开发引用</h3><button id="copy-code" class="plain"><i data-icon="copy"></i>复制代码</button></div>
-        <div id="formats"><button data-format="svg" aria-pressed="true">SVG</button><button data-format="html">HTML</button><button data-format="js">JS 引用</button><button data-format="path">文件路径</button></div>
+        <div id="formats"><button data-format="svg" aria-pressed="true">SVG</button><button data-format="css" hidden>CSS</button><button data-format="html">HTML</button><button data-format="js">JS 引用</button><button data-format="path">文件路径</button></div>
         <pre tabindex="0"></pre>
       </section>
     </div>
@@ -84,32 +96,34 @@
     <h2>接入指南</h2>
     <div class="ai-guide">
       <h3>把 Git 地址发给开发助手</h3>
-      <p>AI 拉取图标库后，可按当前项目和「通用」查找 SVG，或直接读取项目导航。首次接入时，让助手读取仓库的 AGENTS.md。</p>
+      <p>AI 拉取仓库后，可按项目查找图标和图片，或直接读取两套导航。首次接入时，让助手读取仓库的 AGENTS.md。</p>
       <button id="copy-repository" class="btn primary"><i data-icon="copy"></i>复制 Git 地址</button>
     </div>
     <p>选中一个图标，在右侧调整尺寸、线宽和颜色，再复制 SVG 或 HTML。下载的 PNG 使用透明背景。</p>
     <h3>在项目中引用</h3>
     <p>解压图标包，将所需的文件夹放入项目静态资源目录。下方示例使用「沟通交流」里的对话图标。</p>
     <pre>&lt;img src="./icons/communication/chat.svg" width="24" height="24" alt="对话"&gt;</pre>
+    <h3>引用项目图片</h3>
+    <p>在「图片」中选择素材，复制文件路径、HTML 或 CSS。调用 lib.navigation({ kind: "image" }) 读取图片目录，调用 await lib.image(name) 从离线页面获取原图。</p>
     <h3>批量引用多个系统的图标</h3>
-    <p>从仓库拉取最新版本，在应用的同源静态目录中放入 winner-icons/index.html 和 winner-icons/winner-icons.js。可同时读取「通用」与所选项目，也可以嵌入整页图标库。</p>
+    <p>从仓库拉取最新版本，在应用的同源静态目录中放入 winner-icons/index.html 和 winner-icons/winner-icons.js。可同时读取「通用图标」与所选项目，也可以嵌入整页图标库。</p>
     <a class="btn" id="download-web" href="winner-web.zip" download><i data-icon="download"></i>下载 HTML 和引用脚本</a>
     <pre id="sdk-example"></pre>
     <pre id="embed-example"></pre>
     <p>在「开发引用」中选择「JS 引用」，即可复制当前图标的完整示例。</p>
     <div id="repo" hidden><h3>从 GitHub 拉取</h3><pre></pre></div>
     <p>图标包内含分类清单及<a href="NOTICE.txt" target="_blank" rel="noopener">素材授权说明</a>。请在已有授权范围内使用。</p>
-    <a href="winner-icons.zip" download class="btn primary"><i data-icon="download"></i>下载全部 SVG</a>
+    <a href="winner-icons.zip" download class="btn primary"><i data-icon="download"></i>下载全部图标与图片</a>
   </section>
   <section id="import-guide" hidden>
     <h2>从设计稿导入</h2>
     <div class="ai-guide">
-      <h3>在图标库对话里发送 Figma 链接</h3>
-      <p>AI 识别所属项目，切出 SVG，按现有分类重建导航。有写权限时会同步到 GitHub，新项目与「通用」并列。</p>
+      <h3>把 Figma 链接发给设计助手</h3>
+      <p>AI 分别导出 SVG 图标和背景、插画等图片，按项目重建两套导航。有写权限时会同步到 GitHub。</p>
       <button id="copy-setup" class="btn primary"><i data-icon="copy"></i>复制首次接入指令</button>
     </div>
     <p>首次使用时，把指令发给已连接 Figma 的 AI 助手。之后在同一导入对话里只需发送设计链接。</p>
-    <p><strong>仓库公开。</strong>只导入允许公开的项目名称和图标。没有写权限时，助手会生成本地预览和图标包。</p>
+    <p><strong>仓库公开。</strong>只导入允许公开的项目名称和素材。没有写权限时，助手会生成本地预览和素材包。</p>
     <details>
       <summary>用 Figma 插件手动导入</summary>
       <p>在 Figma 桌面端选择「插件 → 开发 → 从清单导入插件」，选择解压后的 manifest.json。选中图标后运行插件，将导出包交给维护者或保存到已启用同步的 inbox 文件夹。</p>

@@ -9,21 +9,22 @@ input,select,button{accent-color:#00889a;font:inherit}button{cursor:pointer}butt
 #items{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:10px}
 #items button{background:white;color:inherit;border:1px solid #d9e0e3;display:grid;place-items:center;padding:14px 8px;gap:8px;border-radius:8px;overflow-wrap:anywhere}
 #items button:hover,#items button[aria-pressed=true]{border-color:#00889a;background:#eef9f9}
-#items small{font:12px/1.35 monospace;color:#626d79}input[type=search],select{padding:7px 10px;border:1px solid #cdd4dc;border-radius:6px;max-width:100%}
+#items img{object-fit:contain;max-width:100%}#items small{font:12px/1.35 monospace;color:#626d79}input[type=search],select{padding:7px 10px;border:1px solid #cdd4dc;border-radius:6px;max-width:100%}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f6f8;padding:12px;border-radius:6px}nav{display:flex;align-items:center;gap:12px;margin:15px 0}
 [hidden]{display:none!important}fieldset{border:0;margin:0 0 10px;padding:0}legend{font-weight:600;margin-bottom:6px}
 </style></head><body>
-<h1>在自己的系统中引用图标</h1>
-<a id="gallery" hidden>打开完整图标导航</a>
+<h1>在自己的系统中引用图标和图片</h1>
+<a id="gallery" hidden>打开完整素材导航</a>
 <p id="status" role="status">正在读取图标库…</p>
 <label id="local" hidden>选择图标库的 index.html <input type="file" accept=".html" id="file"></label>
 <section id="demo" hidden>
+<label>素材库 <select id="kind"><option value="icon">图标</option><option value="image">图片</option></select></label>
 <fieldset><legend>项目范围</legend><div id="groups"></div></fieldset>
 <label>分类 <select id="category"></select></label>
 <label>搜索 <input id="query" type="search" placeholder="名称、中文标签或关键词"></label>
 <p id="count" aria-live="polite"></p><div id="items"></div>
 <nav id="pages" hidden aria-label="搜索结果翻页"><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></nav>
-<section id="usage" hidden><h2>引用选中的图标</h2><pre id="snippet"></pre></section>
+<section id="usage" hidden><h2>引用选中的素材</h2><pre id="snippet"></pre></section>
 </section>
 <script>
 const $ = id => document.getElementById(id);
@@ -58,41 +59,48 @@ document.head.append(script);
 function start(lib, usePaths) {
   const pageSize=24;
   let page=0;
-  $('groups').replaceChildren();
-  for (const project of lib.navigation()) {
-    const label=document.createElement('label'), box=document.createElement('input');
-    box.type='checkbox'; box.value=project.id; box.checked=true;
-    label.append(box,project.label+' ('+project.count+')'); $('groups').append(label);
+  function showProjects() {
+    $('groups').replaceChildren();
+    for (const project of lib.navigation({kind:$('kind').value})) {
+      const label=document.createElement('label'), box=document.createElement('input');
+      box.type='checkbox'; box.value=project.id; box.checked=true;
+      label.append(box,project.label+' ('+project.count+')'); $('groups').append(label);
+    }
+    $('category').value='';
+    draw();
   }
   $('demo').hidden=false;
-  $('status').textContent=usePaths ? '已读取 Git 工作副本的 catalog.json。选中图标可获取项目引用路径。' :
-    '已读取离线图标库。选中图标可获取 SDK 调用代码。';
+  $('status').textContent=usePaths ? '已读取 Git 工作副本的 catalog.json。选中素材可获取项目引用路径。' :
+    '已读取离线图标库。选中素材可获取 SDK 调用代码。';
   function draw(updateCategories=true) {
+    const kind=$('kind').value, isImage=kind==='image';
     const projects=Array.from(document.querySelectorAll('#groups input:checked'),box=>box.value);
     const query=$('query').value;
     if (updateCategories) {
       page=0;
       const previous=$('category').value, counts=new Map();
-      for (const project of lib.navigation({projects,query})) {
+      for (const project of lib.navigation({kind,projects,query})) {
         for (const category of project.categories) counts.set(category.id,(counts.get(category.id)||0)+category.count);
       }
       $('category').replaceChildren(new Option('全部分类',''));
-      for (const {id,label} of lib.categories()) {
+      for (const {id,label} of lib.categories({kind})) {
         if (counts.has(id)) $('category').add(new Option(label+' ('+counts.get(id)+')',id));
       }
       if (counts.has(previous)) $('category').value=previous;
     }
-    const icons=lib.list({projects,query,category:$('category').value});
+    const icons=lib.list({kind,projects,query,category:$('category').value});
     const pages=Math.ceil(icons.length/pageSize);
-    $('count').textContent='匹配 '+icons.length.toLocaleString()+' 个图标';
+    $('count').textContent='匹配 '+icons.length.toLocaleString()+(isImage?' 张图片':' 个图标');
     $('usage').hidden=true; $('items').replaceChildren(); $('pages').hidden=pages<=1;
     $('page').textContent=(page+1)+' / '+pages; $('prev').disabled=page===0; $('next').disabled=page+1>=pages;
     for (const icon of icons.slice(page*pageSize,(page+1)*pageSize)) {
       const tile=document.createElement('button'), art=document.createElement('span'), id=document.createElement('small');
       tile.type='button'; id.textContent=icon.name; tile.append(art,icon.label,id); $('items').append(tile);
-      if (usePaths) {
+      if (usePaths || isImage) {
         const img=document.createElement('img');
-        img.src=new URL(icon.path,base); img.width=30; img.height=30; img.alt=''; art.append(img);
+        img.width=isImage?104:30; img.height=isImage?66:30; img.alt=''; art.append(img);
+        if (usePaths) img.src=new URL(icon.path,base);
+        else lib.image(icon.name).then(src=>{ img.src=src; }).catch(error=>{ $('status').textContent=error.message; });
       } else {
         lib.mount(art,icon.name,{size:30,color:'#00889A'}).catch(error=>{ $('status').textContent=error.message; });
       }
@@ -100,15 +108,18 @@ function start(lib, usePaths) {
         $('items').querySelector('[aria-pressed=true]')?.removeAttribute('aria-pressed');
         tile.setAttribute('aria-pressed','true');
         $('usage').hidden=false;
-        $('snippet').textContent=usePaths ? '<img src="./'+icon.path+'" width="24" height="24" alt="">' :
+        const dimensions = isImage ? '' : ' width="24" height="24"';
+        $('snippet').textContent=usePaths ? '<img src="./'+icon.path+'"'+dimensions+' alt="">' :
+          isImage ? 'img.src = await library.image('+JSON.stringify(icon.name)+');' :
           'await icons.mount(container, '+JSON.stringify(icon.name)+', {size: 24});';
       };
     }
   }
+  $('kind').onchange=showProjects;
   $('query').oninput=()=>draw();
   $('groups').onchange=()=>draw();
   $('category').onchange=()=>{page=0;draw(false);};
   $('prev').onclick=()=>{page--;draw(false);}; $('next').onclick=()=>{page++;draw(false);};
-  draw();
+  showProjects();
 }
 </script></body></html>

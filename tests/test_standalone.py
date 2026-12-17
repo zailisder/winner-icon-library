@@ -72,6 +72,25 @@ class StandaloneTests(unittest.TestCase):
         make_standalone(self.dist, self.out)
         self.assertEqual(output, self.out.read_text())
 
+    def test_image_uses_manifest_pack_number(self):
+        relative='data/'+'1'*16+'.js'
+        self.catalog.update(images=[dict(name='hero',pack=1)])
+        self.catalog['packs'].append(relative)
+        (self.dist/'catalog.js').write_text('window.iconCatalog='+json.dumps(self.catalog)+';')
+        pair=[['data:image/webp;base64,AA==',None]]
+        (self.dist/relative).write_text('window.iconPacks[1]='+json.dumps(pair)+';')
+        make_standalone(self.dist,self.out)
+        parser=EmbeddedData()
+        parser.feed(self.out.read_text())
+        self.assertEqual(json.loads(gzip.decompress(base64.b64decode(parser.blocks['winner-pack-1']))),pair)
+
+    def test_missing_image_pack_is_rejected(self):
+        self.catalog['images'] = [dict(name='hero',pack=1)]
+        (self.dist/'catalog.js').write_text('window.iconCatalog='+json.dumps(self.catalog)+';')
+        with self.assertRaisesRegex(ValueError,'pack count'):
+            make_standalone(self.dist,self.out)
+        self.assertFalse(self.out.exists())
+
     def test_invalid_data_leaves_existing_output_intact(self):
         self.out.write_text('previous')
         (self.dist / self.catalog['packs'][0]).write_text('bad();')

@@ -1,5 +1,6 @@
-"""Build a project-scoped .winner.json from local Figma SVG exports and an inventory."""
+"""Build a project-scoped .winner.json from local Figma SVG and raster exports and an inventory."""
 import argparse
+import base64
 from collections import Counter, defaultdict
 import hashlib
 import json
@@ -23,19 +24,40 @@ def normalized(value):
     return " ".join(re.findall(r"[a-z0-9]+|[\u3400-\u9fff]+", value.casefold()))
 
 
+IMAGE_TERMS = {
+    "backgrounds": "背景贴图 背景 底图 壁纸 背景图 background backdrop wallpaper bg",
+    "illustrations": "插画 插图 手绘 线描 illustration drawing artwork",
+    "banners": "横幅广告 横幅 广告 轮播 海报 焦点图 banner carousel billboard poster",
+    "textures": "纹理装饰 纹理 装饰 材质 噪点 花纹 texture pattern grain decoration",
+    "photos": "摄影图片 摄影 照片 摄影图 实拍 人像 风景 photo photography photograph portrait",
+    "empty-states": "空状态 缺省图 空白页 无数据 暂无数据 无结果 empty-state no-data placeholder",
+    "logos": "品牌标识 品牌商标 标识 商标 徽标 logo wordmark logotype trademark",
+    "other": "其他图片 其他 其它 other miscellaneous"
+}
+RASTER_FORMATS = {".png":"png", ".jpg":"jpg", ".jpeg":"jpg", ".webp":"webp"}
+
+
 class CategoryIndex:
-    def __init__(self, catalog):
-        terms = json.loads(Path(__file__).with_name("category-terms.json").read_text(encoding="utf-8"))
-        self.ids = {c["id"] for c in catalog["categories"]}
+    def __init__(self, catalog, images=False):
+        if images:
+            terms = {k:v.split() for k,v in IMAGE_TERMS.items()}
+            categories = catalog.get("imageCategories", [{"id": k} for k in terms])
+            categories = [c for c in categories if c["id"] in terms]
+            assets = catalog.get("images", [])
+        else:
+            terms = json.loads(Path(__file__).with_name("category-terms.json").read_text(encoding="utf-8"))
+            categories = catalog["categories"]
+            assets = catalog["icons"]
+        self.ids = {c["id"] for c in categories}
         self.terms = defaultdict(set)
         self.common_names = defaultdict(set)
-        for category in catalog["categories"]:
+        for category in categories:
             key = category["id"]
             for value in [key, category.get("label", ""), category.get("english", ""), *terms.get(key, [])]:
                 term = normalized(value)
                 if term:
                     self.terms[term].add(key)
-        for icon in catalog["icons"]:
+        for icon in assets:
             if icon.get("project", "common") != "common" or icon["category"] not in self.ids:
                 continue
             for field in ("name", "label"):
@@ -62,7 +84,7 @@ class CategoryIndex:
     def choose(self, node, previous, tags):
         if previous:
             if previous["category"] not in self.ids:
-                raise ValueError("已有图标分类已不在目录中")
+                raise ValueError("已有素材分类已不在目录中")
             return previous["category"]
         if "category" in node:
             if not isinstance(node["category"], str) or node["category"] not in self.ids:
@@ -121,29 +143,36 @@ def prepare(data, folder, catalog):
     auto_id = "figma-" + digest(key, 14)
     known = catalog.get("projects", [])
     requested_id = data.get("projectId")
-    prior = next((p for p in known if p["id"] == (requested_id or auto_id)), None)
-    if data.get("project"):
-        title = project_title(data["project"])
-    elif prior:
-        title = prior["label"]
+    if requested_id == "common":
+        project_id, title = "common", "通用"
     else:
-        slug = link.path[match.end():].strip("/").split("/")[-1]
-        link_title = re.sub(r"[-_]+", " ", unquote(slug)) if slug not in match.groups() else ""
-        title = project_title(data.get("fileName")) or project_title(link_title)
-    if not title or title == "全部图标":
-        raise ValueError("项目名称无法判定，请 AI 根据 Figma 文件或系统上下文补充 inventory.project 后重新预检")
-    existing = next((p for p in known if normalize("NFC", p["label"]).casefold() == title.casefold()), None)
-    project_id = requested_id or (existing or {}).get("id") or auto_id
-    if not isinstance(project_id, str) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*",project_id) or len(project_id)>40 or project_id=="common":
-        raise ValueError("项目标识无效")
-    if existing and existing["id"] != project_id:
-        raise ValueError("请复用已存在的同名项目标识")
-    if existing and not data.get("rename"):
-        title = existing["label"]
-    if prior and prior["id"] == project_id and prior["label"] != title and not data.get("rename"):
-        raise ValueError("该文件已关联其他菜单，请沿用已有项目名称或为不同项目指定独立 projectId")
+        prior = next((p for p in known if p["id"] == (requested_id or auto_id)), None)
+        if data.get("project"):
+            title = project_title(data["project"])
+        elif prior:
+            title = prior["label"]
+        else:
+            slug = link.path[match.end():].strip("/").split("/")[-1]
+            link_title = re.sub(r"[-_]+", " ", unquote(slug)) if slug not in match.groups() else ""
+            title = project_title(data.get("fileName")) or project_title(link_title)
+        if not title or title in {"全部图标", "全部图片", "通用图标", "通用图片"}:
+            raise ValueError("项目名称无法判定，请 AI 根据 Figma 文件或系统上下文补充 inventory.project 后重新预检")
+        existing = next((p for p in known if normalize("NFC", p["label"]).casefold() == title.casefold()), None)
+        project_id = requested_id or (existing or {}).get("id") or auto_id
+        if not isinstance(project_id, str) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*",project_id) or len(project_id)>40 or project_id=="common":
+            raise ValueError("项目标识无效")
+        if existing and existing["id"] != project_id:
+            raise ValueError("请复用已存在的同名项目标识")
+        if existing and not data.get("rename"):
+            title = existing["label"]
+        if prior and prior["id"] == project_id and prior["label"] != title and not data.get("rename"):
+            raise ValueError("该文件已关联其他菜单，请沿用已有项目名称或为不同项目指定独立 projectId")
     old={i["name"]:i for i in catalog["icons"]}
+    old_images = {i["name"]: i for i in catalog.get("images", [])}
     categories = CategoryIndex(catalog)
+    image_categories = CategoryIndex(catalog, images=True)
+    images = []
+    content_bytes = 0
     unresolved = []
     seen=set()
     items=[]
@@ -153,32 +182,54 @@ def prepare(data, folder, catalog):
             raise ValueError("节点编号重复或无效 "+node_id)
         seen.add(node_id)
         local="fig-"+digest(key+"/"+node_id,18)
-        file=folder/node["file"]
-        if (file.is_symlink() or file.suffix.lower()!=".svg" or not file.is_file() or
-                not file.resolve().is_relative_to(folder.resolve()) or file.stat().st_size>8_000_000):
-            raise ValueError("需使用本批次目录内的有效 SVG 文件")
+        relative = Path(node["file"])
+        file = folder / relative
+        suffix = file.suffix.lower()
+        fmt = RASTER_FORMATS.get(suffix)
+        if relative.is_absolute() or ".." in relative.parts or not (fmt or suffix == ".svg"):
+            raise ValueError("请提供批次目录内的 SVG、PNG、JPG 或 WebP 相对路径")
+        if project_id == "common" and not fmt:
+            raise ValueError("显式通用项目只接受纯图片包")
+        if (not file.is_file() or not file.resolve().is_relative_to(folder.resolve()) or
+                any((folder/p).is_symlink() for p in [relative,*relative.parents])):
+            raise ValueError("需要批次目录内的普通素材文件")
+        byte_count = file.stat().st_size
+        if not 0 < byte_count <= (16_000_000 if fmt else 8_000_000):
+            raise ValueError(f"素材文件为空或超限 {relative}")
+        content_bytes += 4*((byte_count+2)//3) if fmt else byte_count
+        if content_bytes > 64_000_000:
+            raise ValueError("请将批次分组到每包 64 MB 以内")
         label=node["label"].strip()
-        prev=old.get(project_id+"--"+local)
+        stored = local if project_id == "common" else project_id+"--"+local
+        prev = (old_images if fmt else old).get(stored)
         if not label:
-            raise ValueError("图标缺少名称")
+            raise ValueError("素材缺少名称")
         tags=node.get("tags",[])
         if not isinstance(tags,list) or not all(isinstance(t,str) for t in tags):
             raise ValueError("搜索标签应为字符串数组")
         if any(re.search(r"(?:https?://|(?:^|[./])figma\.com/)", text, re.I)
                for text in (title, label, *tags)):
             raise ValueError("不能将链接写入公开的项目名、图标名或标签")
-        category = categories.choose(node, prev, tags)
+        category = (image_categories if fmt else categories).choose(node, prev, tags)
         if category is None:
             unresolved.append(f"{node_id} {label}")
             continue
-        items.append(dict(name=local,label=label,category=category,tags=list(dict.fromkeys(["Figma"]+tags)),
-                          svg=file.read_text(encoding="utf-8-sig")))
+        item = dict(name=local, label=label, category=category, tags=list(dict.fromkeys(["Figma"]+tags)))
+        if fmt:
+            item.update(format=fmt, data=base64.b64encode(file.read_bytes()).decode("ascii"))
+            images.append(item)
+        else:
+            item["svg"] = file.read_text(encoding="utf-8-sig")
+            items.append(item)
     if unresolved:
         raise ValueError("分类待确认：" + "、".join(unresolved) +
-                         "。请 AI 查看相应图标图像，将 catalog.json 中的合法分类 ID 填入节点 category，再重新预检。")
-    if not items:
-        raise ValueError("未找到可导出的图标，已取消导入")
-    return {"version":1,"project":{"id":project_id,"label":title},"icons":items}
+                         "。请 AI 查看相应图像，将 catalog.json 的 categories（图标）或 imageCategories（图片）中的合法分类 ID 填入节点 category，再重新预检。")
+    if not items and not images:
+        raise ValueError("未找到可导出的素材，已取消导入")
+    package = {"version":1, "project":{"id":project_id, "label":title}, "icons":items}
+    if images:
+        package["images"] = images
+    return package
 
 
 def main():
@@ -204,8 +255,12 @@ def main():
         subprocess.run([sys.executable,str(repo/"tools/ingest.py"),str(path),"--dry-run"],cwd=repo,check=True)
         os.replace(path,target/filename)
     counts = Counter(icon["category"] for icon in package["icons"])
-    print(json.dumps(dict(project=package["project"], count=len(package["icons"]),
-                          categoryCounts=dict(sorted(counts.items())), file=str(target/filename)), ensure_ascii=False))
+    image_counts = Counter(item["category"] for item in package.get("images", []))
+    icon_count, image_count = len(package["icons"]), len(package.get("images", []))
+    print(json.dumps(dict(project=package["project"], count=icon_count+image_count,
+                          iconCount=icon_count, imageCount=image_count, categoryCounts=dict(sorted(counts.items())),
+                          imageCategoryCounts=dict(sorted(image_counts.items())), file=str(target/filename)), ensure_ascii=False))
+
 
 if __name__=="__main__":
     try:

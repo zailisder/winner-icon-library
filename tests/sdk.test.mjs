@@ -126,3 +126,54 @@ test('fromCatalog indexes the raw Git catalog synchronously without an icon pack
   assert.equal(match.path,'icons/communication/chat.svg');
   assert.throws(()=>setup().fromCatalog({...catalog,icons:[{name:'../out',category:'communication'}]}));
 });
+
+const thumb='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jOwsAAAAASUVORK5CYII=';
+const imageData='data:image/png;base64,'+thumb;
+const photo={name:'bell',category:'photos',label:'通知配图',format:'png',bytes:Buffer.from(thumb,'base64').length,
+  width:1,height:1,path:'images/photos/bell.png',tags:['封面']};
+const mixed={projects:[{id:'erp',label:'采购'}],categories:[{id:'general',label:'基础'}],perPack:1,
+  imageCategories:[{id:'photos',label:'配图',english:'Photography'}],
+  icons:[{name:'bell',label:'通知',category:'general',renderMode:'stroke'}],
+  images:[{...photo,pack:1},{...photo,name:'erp--bell',path:'images/photos/erp--bell.png',project:'erp',pack:2}]};
+const mixedHTML=block('catalog',mixed)+block('pack-0',[[line,null]])+
+  block('pack-1',[[imageData,null]])+block('pack-2',[[imageData,null]]);
+
+test('images have independent projects, categories, navigation, search and offline bytes',async()=>{
+  const api=await setup().fromHTML(mixedHTML);
+  assert.equal(api.navigation()[0].label,'通用图标');
+  assert.equal(api.projects({kind:'image'})[0].label,'通用图片');
+  assert.equal(api.categories({kind:'image'})[0].id,'photos');
+  const [common]=api.navigation({kind:'image',projects:['common'],category:'photos',query:'通用 封面'});
+  assert.equal(common.label,'通用图片');
+  assert.equal(common.categories[0].images[0].path,'images/photos/bell.png');
+  assert.equal(api.list({kind:'image',projects:['erp'],query:'采购'}).length,1);
+  assert.equal(api.list({kind:'image',query:'Photography'}).length,2);
+  assert.equal(api.list({query:'配图'}).length,0);
+  assert.match(await api.svg('bell'),/<svg/);
+  assert.equal(await api.image('bell'),imageData);
+  await assert.rejects(api.image('unknown'));
+  assert.throws(()=>api.list({kind:'unknown'}));
+  assert.equal(setup().fromCatalog({categories:[],icons:[]}).navigation({kind:'image'}).length,0);
+});
+
+test('images reject mismatched paths, file types, dimensions, pack references and MIME',async()=>{
+  for(const invalid of [{path:'../images/photos/bell.png'},{format:'svg'},{width:0},{bytes:-2},
+                         {path:'images/photos/other.png'},{project:'missing'}]){
+    assert.throws(()=>setup().fromCatalog({...mixed,images:[{...photo,...invalid}]}));
+  }
+  for(const bad of ['javascript:alert(1)','data:image/svg+xml;base64,'+thumb,
+                    'data:image/png;base64,'+Buffer.alloc(photo.bytes).toString('base64')]){
+    const api=await setup().fromHTML(block('catalog',mixed)+block('pack-1',[[bad,null]]));
+    await assert.rejects(api.image('bell'));
+  }
+  await assert.rejects(setup().fromHTML(block('catalog',{...mixed,images:[{...photo,pack:'1'}]})));
+});
+
+test('JPEG and WebP packages preserve their raster MIME types',async()=>{
+  for(const [format,mime,header] of [['jpg','jpeg','ffd8ffe00000000000000000'],['webp','webp','524946460400000057454250']]) {
+    const bytes=Buffer.from(header,'hex'), data='data:image/'+mime+';base64,'+bytes.toString('base64');
+    const file={...photo,format,path:'images/photos/bell.'+format,bytes:bytes.length,pack:1};
+    const api=await setup().fromHTML(block('catalog',{...mixed,images:[file]})+block('pack-1',[[data,null]]));
+    assert.equal(await api.image('bell'),data);
+  }
+});

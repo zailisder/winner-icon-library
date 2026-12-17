@@ -181,3 +181,48 @@ dialog h3{margin:18px 0 8px}
 .ai-guide p{margin:8px 0 14px;line-height:1.65}
 #help summary{cursor:pointer;font-size:.875rem;color:var(--teal)}
 #help details{padding-top:16px;border-top:1px solid var(--rule)}
+
+/* Both libraries share the sidebar, search and detail pane. */
+.titlebar{margin:24px 0 18px;border-bottom:1px solid var(--rule);padding-bottom:10px}
+#asset-tabs{display:flex;align-items:center;gap:26px}
+#asset-tabs button{font-size:1.25rem;font-weight:550;position:relative;gap:9px;height:39px;color:var(--muted)}
+#asset-tabs small{font-size:.8125rem;font-weight:500;font-variant-numeric:tabular-nums;line-height:1.55;background:var(--soft);border-radius:6px;padding:1px 7px}
+#asset-tabs button[aria-selected=true]{color:var(--ink);font-weight:650}
+#asset-tabs button[aria-selected=true]:after{content:"";position:absolute;left:0;right:0;bottom:-11px;height:3px;background:var(--brand);border-radius:3px}
+#asset-tabs button[aria-selected=true] small{color:var(--teal);background:var(--tint)}
+#asset-tabs button:hover{color:var(--teal)}
+#title{margin:0 0 16px;font-size:1rem;line-height:1.5;letter-spacing:0;overflow-wrap:anywhere}
+#empty p{max-width:24em;text-align:center;font-size:.875rem;line-height:1.65}
+#empty .btn i svg{height:18px;width:18px}
+#empty h2{font-size:1.075rem;color:var(--ink)}
+#learn-import{margin-top:5px;background:var(--bg)}
+.image-mode #tiles{grid-template-columns:repeat(auto-fill,minmax(min(202px,100%),1fr));gap:16px}
+.image-mode .tile{height:auto;align-items:stretch;text-align:left;padding:8px}
+.image-mode .tile .art{aspect-ratio:1.55;position:relative;flex:none;padding:0;border-radius:6px;overflow:hidden;background:var(--soft)}
+.image-mode .tile .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.image-mode .tile .caption{margin:11px 0 3px;padding:0 4px;font-size:.9rem;color:var(--ink)}
+.image-mode .tile-size{color:var(--quiet);font-size:.75rem;padding:0 4px 4px}
+.image-mode .tile:before,.image-mode .tile:after{z-index:1}
+.image-mode #preview{height:clamp(210px,30vh,340px)}
+.image-mode #enlarge{position:absolute;inset:0;padding:15px 14px 44px}
+.image-mode #enlarge img{width:100%;height:100%;object-fit:contain}
+#image-controls dl{margin:24px 0;display:grid;gap:14px}
+#image-controls dl div{display:flex;align-items:baseline;justify-content:space-between;font-size:.9rem;gap:8px}
+#image-controls dt{color:var(--muted)}
+#image-controls dd{margin:0;font-variant-numeric:tabular-nums}
+.image-mode #large{width:min(1100px,93vw);height:85dvh;max-width:93vw}
+.image-mode #large img{inset:6%;width:88%;height:88%}
+#large form{z-index:1}
+.no-images #inspector{display:none}
+@media(min-width:1041px){.no-images .workspace{grid-template-columns:var(--left) minmax(0,1fr)}}
+@media(max-width:620px){
+  #asset-tabs{gap:16px}
+  #asset-tabs button{font-size:1.05rem;gap:5px}
+  #asset-tabs small{font-size:.72rem;padding:1px 5px}
+  .titlebar{flex-wrap:wrap;margin:17px 0 15px}
+  .image-mode #tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .image-mode .tile .caption{font-size:.8125rem}
+  .image-mode .tile-size{font-size:.69rem}
+  .image-mode #preview{height:225px}
+}
+@media(max-width:370px){#asset-tabs{gap:10px}#asset-tabs button{font-size:1rem}.seg button{min-width:35px;font-size:.78rem}}

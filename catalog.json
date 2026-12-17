@@ -217518,5 +217518,48 @@
       "collection": "necle",
       "label": "windsock"
     }
-  ]
+  ],
+  "imageCategories": [
+    {
+      "id": "backgrounds",
+      "label": "背景贴图",
+      "english": "Backgrounds"
+    },
+    {
+      "id": "illustrations",
+      "label": "插画",
+      "english": "Illustrations"
+    },
+    {
+      "id": "banners",
+      "label": "横幅广告",
+      "english": "Banners"
+    },
+    {
+      "id": "textures",
+      "label": "纹理装饰",
+      "english": "Textures"
+    },
+    {
+      "id": "photos",
+      "label": "摄影图片",
+      "english": "Photos"
+    },
+    {
+      "id": "empty-states",
+      "label": "空状态",
+      "english": "Empty states"
+    },
+    {
+      "id": "logos",
+      "label": "品牌标识",
+      "english": "Logos"
+    },
+    {
+      "id": "other",
+      "label": "其他图片",
+      "english": "Other images"
+    }
+  ],
+  "images": []
 }

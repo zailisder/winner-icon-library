@@ -15,7 +15,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / ".winner-sync"
-ASSET = re.compile(r"icons/[\w-]+/[\w-]+\.svg")
+ASSET = re.compile(r"(?:icons/[\w-]+/[\w-]+\.svg|images/[a-z0-9-]+/[a-z0-9_-]+\.(?:png|jpg|webp))")
 POLL = 3
 FETCH_INTERVAL = 60
 

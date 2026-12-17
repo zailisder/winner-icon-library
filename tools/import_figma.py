@@ -54,10 +54,10 @@ def main():
     # Bind the reviewed SVG bytes, labels and assignments to this specific Git tree.
     report["review"] = hashlib.sha256(base.encode("ascii") + package.read_bytes()).hexdigest()
     if args.sync and args.review != report["review"]:
-        parser.error("当前图标包与预览不一致或缺少预览摘要，请重新预检")
+        parser.error("当前素材包与预览不一致或缺少预览摘要，请重新预检")
     report["changed"] = ingest(package, ROOT, dry_run=True)
     preview = output / "index.html"
-    print(f"本次图标包与离线预览的输出目录为 {output}", flush=True)
+    print(f"本次素材包与离线预览的输出目录为 {output}", flush=True)
     commit = sync.commit_batch({package: (package, None)}, preview=preview,
                                push_base=base if args.sync else None)
     report.update(preview=str(preview), pushed=None)
@@ -73,4 +73,4 @@ if __name__ == "__main__":
     try:
         main()
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
-        sys.exit("图标导入未完成，请核对输出和远端状态。" + str(exc))
+        sys.exit("素材导入未完成，请核对输出和远端状态。" + str(exc))

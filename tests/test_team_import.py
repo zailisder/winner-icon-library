@@ -125,3 +125,31 @@ class TeamImportTest(unittest.TestCase):
         self.assertIn("与预览不一致", log)
         self.assertEqual(self.git("rev-parse", "HEAD", cwd=self.remote), self.start)
         self.assertEqual(self.git("status", "--porcelain"), "")
+
+    def test_mixed_export_and_common_images_reach_a_second_checkout(self):
+        import base64
+        consumer = self.temp / "developer"
+        self.git("clone", str(self.remote), str(consumer))
+        png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAEklEQVR4AWL6z8DwH4aZGJAAAAAA//+GpNPhAAAABklEQVQDAHTzBf+1yIrkAAAAAElFTkSuQmCC")
+        (self.temp / "bg.png").write_bytes(png)
+        data = json.loads(self.inventory.read_text())
+        data["nodes"].append(dict(id="3:5", label="首页背景", file="bg.png"))
+        self.inventory.write_text(json.dumps(data))
+        result = self.run_import("--sync", "--base", self.start)
+        self.assertEqual((result["iconCount"], result["imageCount"], result["changed"]), (1,1,2))
+        self.assertEqual(result["imageCategoryCounts"], {"backgrounds":1})
+        data["nodes"] = [dict(id="3:6", label="缺省图", file="bg.png")]
+        data["projectId"] = "common"
+        data.pop("project")
+        self.inventory.write_text(json.dumps(data))
+        second = self.run_import("--sync", "--base", result["pushed"])
+        self.assertEqual(second["changed"], 1)
+        subprocess.run([sys.executable, "tools/sync.py"], cwd=consumer,
+                       env=self.env, check=True, capture_output=True, timeout=30)
+        catalog = json.loads((consumer / "catalog.json").read_text())
+        self.assertEqual([entry["id"] for entry in catalog["projects"]], ["buy"])
+        self.assertEqual([row.get("project","common") for row in catalog["images"]], ["buy", "common"])
+        for entry in catalog["images"]:
+            self.assertEqual((consumer / entry["path"]).read_bytes(), png)
+        self.assertEqual((consumer / "index.html").read_bytes(), Path(second["preview"]).read_bytes())
+        self.assertEqual(self.git("status", "--porcelain", cwd=consumer), "")

@@ -4,7 +4,8 @@ const {parseArgs} = require('node:util')
 const sdk = require('../winner-icons.js')
 const catalog = require('../catalog.json')
 
-function resolveChoice(options, input) {
+function resolveChoice(options, input, commonAlias = false) {
+  if (commonAlias && input === '通用' && options.some(row => row.id === 'common')) return 'common'
   const found = options.find(row => row.id === input) ||
     options.find(row => row.label === input || row.english === input)
   if (!found) throw Error('未找到项目或分类 ' + input)
@@ -13,18 +14,20 @@ function resolveChoice(options, input) {
 
 function lookup() {
   const {values} = parseArgs({options: {
-    project:{type:'string',multiple:true}, category:{type:'string'},
+    kind:{type:'string'}, project:{type:'string',multiple:true}, category:{type:'string'},
     query:{type:'string'}, limit:{type:'string'}
   }})
+  values.kind ??= 'icon'
   const lib = sdk.fromCatalog(catalog)
   const filter = {
-    projects:values.project?.map(value => resolveChoice(lib.projects(),value)),
-    category:values.category && resolveChoice(lib.categories(),values.category),
+    kind:values.kind,
+    projects:values.project?.map(value => resolveChoice(lib.projects({kind:values.kind}),value,true)),
+    category:values.category && resolveChoice(lib.categories({kind:values.kind}),values.category),
     query:values.query
   }
   if (values.query === undefined) {
     return lib.navigation(filter).map(({categories,...project}) => ({
-      ...project, categories:categories.map(({icons,...branch}) => branch)
+      ...project, categories:categories.map(({icons,images,...branch}) => branch)
     }))
   }
   const limit = Number(values.limit ?? 20)

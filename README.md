@@ -1,16 +1,16 @@
-# Winner Icons · 通用与项目图标库
+# Winner Icons · 图标与图片素材库
 
-[下载完整图标库 ZIP](https://github.com/zailisder/winner-icon-library/archive/refs/heads/main.zip) · [按分类浏览 SVG](icons/) · [查看接入示例](examples/use-icons.html) · [使用范围](NOTICE.txt)
+[下载完整素材库 ZIP](https://github.com/zailisder/winner-icon-library/archive/refs/heads/main.zip) · [按分类浏览 SVG](icons/) · [查看接入示例](examples/use-icons.html) · [使用范围](NOTICE.txt)
 
 **下载后解压，双击根目录的 `index.html` 即可使用。** 支持离线搜索、调整颜色与尺寸、复制代码，以及下载 SVG 和 PNG。无需安装依赖。
 
-「通用」收录 9,931 个图标，分为 39 类。「全部图标」支持跨项目搜索。新项目导入后会出现在左侧菜单中。
+「图标」和「图片」分别显示「通用图标」「通用图片」与项目菜单。9,931 个基础图标保留在「通用图标」的 39 个分类中。图片支持按格式筛选、查看尺寸、下载原图和复制 CSS 或 HTML。
 
 仓库及历史记录公开可读。Winner 和 Necle 素材保留各自的授权范围，详见 [素材说明](NOTICE.txt)。团队的[在线预览](https://winner-icons-hub.codexrfv.chatgpt.site/)仍需单独授权。
 
 ## 用 AI 接入
 
-分享这个地址即可找到图标库和团队规则。
+把下面的 Git 地址发给 Codex。仓库中包含两套技能和同一份项目目录。
 
 ```text
 https://github.com/zailisder/winner-icon-library.git
@@ -18,21 +18,28 @@ https://github.com/zailisder/winner-icon-library.git
 
 | 使用场景 | 发给 AI 的内容 | AI 自动完成 |
 | --- | --- | --- |
-| 设计师 | 在图标库导入对话中发送 Figma 链接 | 识别项目、切出 SVG、按现有分类归档、重建左侧菜单和离线页面、按授权推送 |
-| 开发者 | 在业务项目里发送上面的 Git 地址 | 拉取图标库、读取系统与分类、查找目标图标、按当前工程规范引用 |
+| 设计师 | 在图标库导入对话中发送 Figma 链接 | 识别项目、导出 SVG 和图片、分别分类、重建两套导航和离线页面、按授权推送 |
+| 开发者 | 在业务项目里发送上面的 Git 地址 | 拉取图标库、读取系统与分类、按项目查找图标与图片、按当前工程规范引用 |
+
+**设计师第一次使用**，可直接把这句话连同真实的 Figma 链接发给 Codex。
+
+> 把这个 Figma 链接里的图标和图片切到 https://github.com/zailisder/winner-icon-library.git ，按仓库 AGENTS.md 的规则自动分类、建项目导航并上传。以后在这个对话里我只发链接就按同样流程处理。
+
+**开发者**在已有业务对话中可直接发 Git 地址。首次需要明确工程范围时可这样说。
+
+> 从 https://github.com/zailisder/winner-icon-library.git 读取当前项目的图标和图片，缺少的从通用库找，按现有组件规范接入当前页面。
 
 **AI 助手请先读 [AGENTS.md](AGENTS.md)**，再按任务读取[设计入库技能](.agents/skills/winner-icon-sync/SKILL.md)或[开发引用技能](.agents/skills/winner-icon-use/SKILL.md)。只有 Git 地址时走只读流程。不要要求用户先手动分类、导出或运行命令。
 
-Codex 在受信任的仓库工作区中可以发现这两项技能，无需把某台电脑的个人技能复制给同事。第一次从空白对话开始，或使用不会自动加载仓库规则的 AI 时，可将下面这段发给它。图标库网页的「设计稿导入」也可以一键复制。
-
-> 请拉取 https://github.com/zailisder/winner-icon-library.git 并读取 AGENTS.md。在这个图标库对话中，我后续只发 Figma 链接时，请自动切图、分类、重建项目导航，并将允许公开的图标同步到 GitHub。
+Codex 在受信任的仓库工作区中可以发现这两项技能，无需把某台电脑的个人技能复制给同事。其他 AI 如果不会自动发现技能，可以直接读取上述规则。网页「设计稿导入」提供首次接入指令，「接入指南」可复制 Git 地址。
 
 设计端需要 AI 能读取设计文件、操作本地 Git 并运行 Python 3.9+。没有 GitHub 写权限时，仍会生成可交接的图标包和离线预览。开发端只需读权限。AI 不了解目标页面时会先列出导航和匹配项。
 
 ### 分类和更新规则
 
-- 原有基础图标保留在「通用」。一个业务系统一个一级菜单，与「通用」平级。各系统只显示有图标的子分类。
-- 全部项目共用 [catalog.json](catalog.json) 中的 39 类。优先保持同一节点原有分类，再参考设计分组、通用库同名项、名称和标签。证据不足时 AI 回看图形并重试，不把未知项一律放进「基础操作」。
+- 同一系统在图标和图片中使用同一个项目编号，项目菜单分别与「通用图标」和「通用图片」平级。只导入图片也会创建项目。各标签只列出有对应素材的子分类。
+- 图标共用 [catalog.json](catalog.json) 中的 39 类。图片单独分为背景贴图、插画、横幅广告、纹理装饰、摄影图片、空状态、品牌标识、其他图片。优先保持同一节点原有分类，再参考设计分组、通用库同名项、名称和标签。证据不足时 AI 回看图形并重试，不把未知项一律放进「基础操作」。
+- 图片支持静态 PNG、JPG、WebP，单张不超过 16 MB，单边不超过 16,384 像素且总像素不超过 4,000 万。
 - 同一节点增量更新，不同项目的同名图标相互独立。系统名称、分类、图标路径和计数由目录驱动。每次同步都重建离线页面，不需要设计师编辑导航代码。
 - 多人同时更新时，导入工具检查导出前的提交编号。若主分支已更新，AI 先核对冲突并基于最新版本重建。无变化时不生成新提交。
 
@@ -46,11 +53,14 @@ Codex 在受信任的仓库工作区中可以发现这两项技能，无需把�
 const sdk = require('./winner-icons.js')
 const lib = sdk.fromCatalog(require('./catalog.json'))
 const menu = lib.navigation()
+const imageMenu = lib.navigation({ kind: 'image' })
 const [chat] = lib.list({ projects: ['common'], category: 'communication', query: 'chat' })
 const svg = require('node:fs').readFileSync(chat.path, 'utf8')
 ```
 
 `menu` 中每个项目都有 `categories`，每个分类都有 `icons`。图标的 `path` 相对仓库根目录。可选传 `projects`、`category`、`query` 做筛选。重新拉取后再读清单即可获取最新目录。
+
+图片使用 `node tools/icons.cjs --kind image` 获取导航，添加 `--project 项目名 --query 背景` 即可查找该系统的贴图。SDK 通过 `lib.list({kind:'image', projects:['common', projectId]})` 查询图片，返回 `path`、`width`、`height`、`bytes` 和 `format` 等信息。请用 `lib.projects()` 中的实际 ID 替换 projectId。图片分类的素材数组为 `images`。在离线页面读取模式中，`await lib.image(name)` 可直接赋给 `img.src`。
 
 ### 拉取与离线浏览
 
@@ -62,7 +72,7 @@ git pull --ff-only
 
 已有本地副本的开发者只需在仓库目录运行 `git pull --ff-only`，重新打开 `index.html` 即可看到新项目和图标。
 
-在网站搜索图标，选中后可复制 SVG、HTML 或仓库内的文件路径。SVG 与 PNG 下载使用当前颜色和尺寸，线条图标可调粗细。整包包含原始 SVG 目录、可选原稿、清单和授权说明。仓库内的文件按 `icons/<分类编号>/<英文标识>.svg` 存放。
+在网站搜索图标，选中后可复制 SVG、HTML 或仓库内的文件路径。SVG 与 PNG 下载使用当前颜色和尺寸，线条图标可调粗细。整包包含原始 SVG 和图片目录、可选原稿、清单和授权说明。仓库内的文件按 `icons/<分类编号>/<英文标识>.svg` 和 `images/<图片分类>/<英文标识>.<格式>` 存放。
 
 ```html
 <img src="./icons/communication/chat.svg" width="24" height="24" alt="对话">
@@ -98,9 +108,9 @@ git pull --ff-only
 
 ## 可选的 Figma 插件导入
 
-没有可读设计稿的 AI 助手时，可使用下面的手动流程。
+插件仅导出 SVG。图片和混合素材请使用上方的 AI 导入流程。
 
-推送到此仓库的图标、项目名称和生成的 HTML 均可公开下载。仅将可公开分发的内容放入正在同步的收件目录。
+推送到此仓库的图标、图片、项目名称和生成的 HTML 均可公开下载。仅将可公开分发的内容放入正在同步的收件目录。
 
 1. 在 Figma 桌面端选择 **插件 → 开发 → 从清单导入插件**，选择 [figma-plugin/manifest.json](figma-plugin/manifest.json)。
 2. 选择设计稿中的图标，运行 **Winner 图标批量导出**。每个选中图层可以单独切图，也可以一次切出容器的所有直接子图层。

@@ -1,5 +1,7 @@
 """校验并导入 SVG 文件、Figma 导出包或收件箱目录。"""
 import argparse
+import base64
+import binascii
 from contextlib import contextmanager
 import hashlib
 import json
@@ -103,8 +105,8 @@ def project_metadata(value):
     if (not isinstance(key, str) or len(key) > 40 or key == "common"
             or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", key)):
         raise ValueError(f"项目标识无效 {key}")
-    if not isinstance(label, str) or not label.strip() or label.strip() == "通用":
-        raise ValueError("项目名称不能为空或使用保留名称「通用」")
+    if not isinstance(label, str) or not label.strip() or label.strip() in {"通用", "通用图标", "通用图片", "全部图标", "全部图片"}:
+        raise ValueError("项目名称不能为空或与通用菜单、全部素材菜单重名")
     return {"id": key, "label": unicodedata.normalize("NFC", label.strip())}
 
 
@@ -133,14 +135,24 @@ def read_items(path, category):
         raise ValueError(f"输入超过 64 MB {path}")
     raw = path.read_text(encoding="utf-8-sig")
     if path.suffix.lower() == ".svg":
-        return None, [dict(name=path.stem, category=category, svg=raw)]
+        return None, [dict(name=path.stem, category=category, svg=raw)], []
     if not path.name.endswith(".winner.json"):
         raise ValueError(f"未知输入格式 {path}")
     package = json.loads(raw)
-    if not isinstance(package, dict) or package.get("version") != 1 or not isinstance(package.get("icons"), list):
-        raise ValueError(f"无效的 Winner v1 图标包 {path}")
-    project = project_metadata(package["project"]) if "project" in package else None
-    return project, package["icons"]
+    if not isinstance(package, dict) or package.get("version") != 1 or not ("icons" in package or "images" in package):
+        raise ValueError(f"无效的 Winner v1 素材包 {path}")
+    icons, images = package.get("icons", []), package.get("images", [])
+    if not isinstance(icons, list) or not isinstance(images, list):
+        raise ValueError("icons 和 images 必须为数组")
+    if package.get("project") == {"id": "common", "label": "通用"}:
+        if icons or not images:
+            raise ValueError("显式通用项目只接受纯图片包")
+        project = None
+    else:
+        project = project_metadata(package["project"]) if "project" in package else None
+    if not project and images and icons:
+        raise ValueError("通用图片需要单独的图片包")
+    return project, icons, images
 
 
 def inputs(source, categories):
@@ -181,7 +193,8 @@ def save_batch(root, changes):
     with tempfile.TemporaryDirectory(dir=root) as temp:
         staged = Path(temp)
         for i, content in enumerate(changes.values()):
-            (staged / str(i)).write_bytes(content)
+            if content is not None:
+                (staged / str(i)).write_bytes(content)
         done = []
         try:
             for i, path in enumerate(changes):
@@ -189,7 +202,10 @@ def save_batch(root, changes):
                 backup = staged / f"{i}.old" if path.exists() else None
                 if backup:
                     backup.write_bytes(path.read_bytes())
-                (staged / str(i)).replace(path)
+                if changes[path] is None:
+                    path.unlink()
+                else:
+                    (staged / str(i)).replace(path)
                 done.append((path, backup))
         except BaseException:
             for path, backup in reversed(done):
@@ -198,6 +214,78 @@ def save_batch(root, changes):
                 else:
                     path.unlink()
             raise
+
+
+def image_changes(root, catalog, images, project_id, project_changed, indexed, seen, changes):
+    # Standalone SVG-only installations do not need the image parser.
+    if __package__:
+        from .images import IMAGE_CATEGORIES, MAX_IMAGE_BYTES, image_dimensions
+    else:
+        from images import IMAGE_CATEGORIES, MAX_IMAGE_BYTES, image_dimensions
+
+    categories = {c["id"] for c in IMAGE_CATEGORIES} & {
+        c["id"] for c in catalog.setdefault("imageCategories", IMAGE_CATEGORIES)}
+    count = 0
+    for item in images:
+        if not isinstance(item, dict):
+            raise ValueError("无效的图片记录")
+        local, cat, fmt = item.get("name"), item.get("category"), item.get("format")
+        if not isinstance(local, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,119}", local):
+            raise ValueError("图片名须为小写英文字母、数字、下划线或连字符")
+        name = local if project_id == "common" else f"{project_id}--{local}"
+        if (project_id == "common" and "--" in name) or name in WINDOWS_RESERVED:
+            raise ValueError(f"保留图片名 {name}")
+        if not isinstance(cat, str) or cat not in categories or fmt not in ("png", "jpg", "webp"):
+            raise ValueError(f"图片分类或格式无效 {name}")
+        existing = indexed.get(name)
+        if name in seen or (existing and (existing["name"] != name or existing["category"] != cat
+                                      or existing.get("project", "common") != project_id)):
+            raise ValueError(f"图片名与已有记录冲突 {name}")
+        seen.add(name)
+        label, tags = item.get("label",local), item.get("tags",[])
+        if not isinstance(label, str) or not label.strip() or not isinstance(tags, list) or not all(isinstance(t,str) for t in tags):
+            raise ValueError(f"图片名称或标签无效 {name}")
+        payload = item.get("data")
+        if not isinstance(payload,str) or len(payload) > 4*((MAX_IMAGE_BYTES+2)//3):
+            raise ValueError(f"图片缺失或超过 16 MB {name}")
+        try:
+            data = base64.b64decode(payload, validate=True)
+            w,h = image_dimensions(data, fmt)
+        except (ValueError,binascii.Error) as error:
+            raise ValueError(f"{name} · 图片数据无效 {error}") from error
+        relative = Path("images",cat,name+"."+fmt)
+        dest = root/relative
+        if any(p.is_symlink() for p in (dest,dest.parent,dest.parent.parent)):
+            raise ValueError(f"图片目标路径含符号链接 {dest}")
+        previous_path = None
+        if existing:
+            old_format = existing.get("format")
+            if old_format not in ("png","jpg","webp"):
+                raise ValueError(f"现有图片格式无效 {name}")
+            old_relative = relative.with_suffix("."+old_format)
+            if existing.get("path") != old_relative.as_posix():
+                raise ValueError(f"现有图片路径不一致 {name}")
+            previous_path = root/old_relative
+            if previous_path.is_symlink():
+                raise ValueError(f"原图片包含符号链接 {name}")
+        if dest.exists() and dest != previous_path:
+            raise ValueError(f"图片目标已存在且未登记 {dest}")
+        meta = dict(name=name,label=label.strip(),category=cat,tags=tags,format=fmt,width=w,height=h,
+                    bytes=len(data),path=relative.as_posix())
+        if project_id != "common":
+            meta["project"] = project_id
+        different = not dest.exists() or dest.stat().st_size != len(data) or dest.read_bytes() != data
+        if different:
+            changes[dest] = data
+        if previous_path and previous_path != dest and previous_path.exists():
+            changes[previous_path] = None
+        if not existing:
+            catalog.setdefault("images",[]).append(meta)
+        if project_changed or different or not existing or any(existing.get(k) != v for k,v in meta.items()):
+            count += 1
+        if existing:
+            existing.update(meta)
+    return count
 
 
 def ingest(source: Path, root: Path, dry_run=False):
@@ -212,12 +300,18 @@ def ingest(source: Path, root: Path, dry_run=False):
             raise ValueError("现有目录含重名图标")
         changes = {}
         seen = set()
+        indexed_images = {v["name"].casefold(): v for v in catalog.get("images", [])}
+        if len(indexed_images) != len(catalog.get("images", [])):
+            raise ValueError("现有目录含重名图片")
+        seen_images = set()
         batch_labels = {}
         count = 0
         for path, category in inputs(source, categories):
-            project, items = read_items(path, category)
+            project, items, images = read_items(path, category)
             project_id = project["id"] if project else "common"
-            project_changed = bool(project and items and merge_project(catalog, project, batch_labels))
+            project_changed = bool(project and (items or images) and merge_project(catalog, project, batch_labels))
+            if images:
+                count += image_changes(root, catalog, images, project_id, project_changed, indexed_images, seen_images, changes)
             for item in items:
                 if not isinstance(item, dict):
                     raise ValueError(f"无效的图标记录 {path}")
@@ -279,6 +373,6 @@ if __name__ == "__main__":
     parser.add_argument("--dry-run", action="store_true", help="仅检查，无写入")
     args = parser.parse_args()
     try:
-        print(f"{'预检' if args.dry_run else '导入'}完成，变更 {ingest(args.source, ROOT, args.dry_run)} 个图标")
+        print(f"{'预检' if args.dry_run else '导入'}完成，变更 {ingest(args.source, ROOT, args.dry_run)} 项素材")
     except (ValueError, OSError) as err:
         sys.exit(f"导入失败：{err}")

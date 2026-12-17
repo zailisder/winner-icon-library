@@ -104,10 +104,20 @@ def make_standalone(dist: Path, target: Path):
     html = re.sub(r' *<a [^>]*id="download-web"[^>]*>.*?</a>', '', html)
     raw, catalog = read_assignment(dist / "catalog.js", "window.iconCatalog")
     blocks = [data_block("winner-catalog", raw.encode(), "application/json", True)]
+    icons = len(catalog["icons"])
+    per_pack = catalog["perPack"]
+    icon_packs = (icons + per_pack - 1) // per_pack
+    images = catalog.get("images", [])
+    if (len(catalog["packs"]) != icon_packs + len(images) or
+            any(image.get("pack") != icon_packs + i for i, image in enumerate(images))):
+        raise ValueError("Gallery pack count or image pack index does not match the catalog")
     for index, relative in enumerate(catalog["packs"]):
         if not re.fullmatch(r"data/[0-9a-f]{16}\.js", relative):
             raise ValueError("Invalid gallery pack path")
-        raw, _ = read_assignment(dist / relative, f"window.iconPacks[{index}]")
+        raw, items = read_assignment(dist / relative, f"window.iconPacks[{index}]")
+        expected = min(per_pack, icons - index * per_pack) if index < icon_packs else 1
+        if not isinstance(items, list) or len(items) != expected:
+            raise ValueError("Gallery pack size does not match the catalog: " + relative)
         blocks.append(data_block(f"winner-pack-{index}", raw.encode(), "application/json", True))
 
     assets = [("winner-icons.zip", "winner-archive", "application/zip"),

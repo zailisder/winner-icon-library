@@ -1,4 +1,5 @@
-"""Build a static, offline-capable gallery from the reviewed SVG directory."""
+"""Build the offline gallery from cataloged SVG and image assets."""
+import base64
 import hashlib
 import json
 import os
@@ -21,6 +22,65 @@ def add(archive, path, content):
     entry.external_attr = 0o100644 << 16
     archive.writestr(entry, content)
 
+def write_pack(stage, manifest, pack):
+    index = len(manifest['packs'])
+    payload = f'window.iconPacks[{index}]={compact(pack)};\n'
+    filename = 'data/' + hashlib.sha256(payload.encode()).hexdigest()[:16] + '.js'
+    (stage / filename).write_text(payload, encoding='utf-8')
+    manifest['packs'].append(filename)
+    return index
+
+
+def add_images(root, stage, archive, manifest, data, projects):
+    categories = manifest['imageCategories']
+    images = data.get('images', [])
+    if not isinstance(categories, list) or not isinstance(images, list):
+        raise ValueError('图片和图片分类须为数组')
+    category_ids = set()
+    for category in categories:
+        key = category['id']
+        if (not isinstance(key, str) or not re.fullmatch(r'[\w-]+', key) or key in category_ids
+                or not all(isinstance(category.get(k), str) and category[k].strip() for k in ('label', 'english'))):
+            raise ValueError('图片分类无效或重复')
+        category_ids.add(key)
+    if not images:
+        return
+    if __package__:
+        from .images import MAX_IMAGE_BYTES, image_dimensions
+    else:
+        from images import MAX_IMAGE_BYTES, image_dimensions
+    names = set()
+    mime_types = {'png':'image/png', 'jpg':'image/jpeg', 'webp':'image/webp'}
+    project_ids = projects | {'common'}
+    for item in images:
+        name, category, fmt = item['name'], item['category'], item['format']
+        if (not isinstance(name,str) or not re.fullmatch(r'[\w-]+',name) or name.casefold() in names
+                or category not in category_ids or fmt not in mime_types):
+            raise ValueError(f'图片名称、分类或格式无效或重复 {name}')
+        names.add(name.casefold())
+        if item.get('project','common') not in project_ids:
+            raise ValueError(f'图片项目未登记 {name}')
+        if (not isinstance(item.get('label'),str) or not item['label'].strip()
+                or not isinstance(item.get('tags'),list) or not all(isinstance(tag,str) for tag in item['tags'])):
+            raise ValueError(f'图片名称或标签无效 {name}')
+        relative = Path('images',category,name+'.'+fmt)
+        path = root / relative
+        symlink = any(p.is_symlink() for p in (path, path.parent, path.parent.parent))
+        if item['path'] != relative.as_posix() or symlink or not path.is_file():
+            raise ValueError(f'图片路径无效 {relative}')
+        if (not all(type(item.get(k)) is int and item[k] > 0 for k in ('bytes','width','height'))
+                or item['bytes'] != path.stat().st_size or item['bytes'] > MAX_IMAGE_BYTES):
+            raise ValueError(f'图片文件大小或尺寸无效 {relative}')
+        raw = path.read_bytes()
+        if len(raw) != item['bytes'] or image_dimensions(raw, fmt) != (item['width'],item['height']):
+            raise ValueError(f'图片尺寸或格式不符 {relative}')
+        add(archive, relative.as_posix(), raw)
+        url = 'data:' + mime_types[fmt] + ';base64,' + base64.b64encode(raw).decode('ascii')
+        index = write_pack(stage, manifest, [[url, None]])
+        fields = ('name','label','category','tags','format','width','height','bytes','path','project')
+        manifest['images'].append({**{k:item[k] for k in fields if k in item}, 'pack':index})
+
+
 def prepare(root, stage):
     shutil.copytree(root/'web', stage, dirs_exist_ok=True)
     shutil.copyfile(root/'NOTICE.txt', stage/'NOTICE.txt')
@@ -36,7 +96,8 @@ def prepare(root, stage):
     ids = {p['id'] for p in projects}
     if 'common' in ids or len(ids)!=len(projects):
         raise ValueError('项目编号重复')
-    manifest = dict(projects=projects,categories=data['categories'],icons=[],perPack=PER_PACK,packs=[])
+    manifest = dict(projects=projects, categories=data['categories'], icons=[], perPack=PER_PACK,
+                    packs=[], imageCategories=data.get('imageCategories', []), images=[])
     with ZipFile(stage/'winner-icons.zip', 'w') as archive:
         for path in ['NOTICE.txt','catalog.json']:
             add(archive, path, (root/path).read_bytes())
@@ -68,10 +129,8 @@ def prepare(root, stage):
                 pack.append(pair)
                 manifest['icons'].append({k:item[k] for k in
                     ('name','label','category','project','collection','tags','variant','renderMode','previewOnDark','hasOriginal','colorMode') if item.get(k)})
-            payload = f'window.iconPacks[{len(manifest["packs"])}]={compact(pack)};\n'
-            filename = 'data/'+hashlib.sha256(payload.encode()).hexdigest()[:16]+'.js'
-            (stage/filename).write_text(payload,encoding='utf-8')
-            manifest['packs'].append(filename)
+            write_pack(stage, manifest, pack)
+        add_images(root, stage, archive, manifest, data, ids)
     plugin = root/'figma-plugin'
     manifest['hasPlugin'] = (plugin/'manifest.json').is_file()
     if manifest['hasPlugin']:
@@ -123,7 +182,9 @@ if __name__ == '__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--standalone',action='store_true',help='同时生成可独立打开的根目录 index.html')
     args=parser.parse_args()
-    print(f'已构建 {build():,} 个图标 · dist/index.html')
+    count = build()
+    pictures = len(json.loads((ROOT/'catalog.json').read_text(encoding='utf-8')).get('images', []))
+    print(f'已构建 {count:,} 个图标、{pictures:,} 张图片 · dist/index.html')
     if args.standalone:
         with ZipFile(ROOT/'dist/winner-web.zip') as archive:
             data=archive.read('winner-icons/index.html')

@@ -51,7 +51,11 @@ function glyph(name) {
 }
 $$('[data-icon]').forEach(node=>node.innerHTML=glyph(node.dataset.icon));
 const catalog=window.iconCatalog, packs=window.iconPacks=[], promises=new Map();
-const categories=[{id:'all',label:'全部图标'},...catalog.categories];
+let categories,projects,projectMap,groups,categoryMap,icons,perPage;
+let images=false;
+const assetsFor=kind=>kind==='image'?(catalog.images||[]):catalog.icons;
+const assetKind=()=>images?'image':'icon';
+const kindName=()=>images?'图片':'图标';
 const sources={all:'全部来源',winner:'Winner Figma',necle:'Necle Icons',tdesign:'TDesign',original:'Winner 原稿',custom:'设计稿导入'};
 const initial={size:24,color:'#1D2129',stroke:2,original:false};
 const state={...initial,project:'*',category:'all',style:'all',source:'all',query:'',page:1,format:'svg',bg:'light'};
@@ -61,24 +65,57 @@ const scopedCategory=params.get('category');
 const inScope=icon=>(!projectScope||projectScope.has(icon.project||'common'))&&
   (!scopedCategory||scopedCategory==='all'||scopedCategory===icon.category);
 if(params.get('embed')==='1')document.documentElement.classList.add('embed');
-const icons=catalog.icons;
 const fmt=n=>n.toLocaleString('en-US');
-const perPage=96;
 let results=[], selected=null, raw='', renderId=0, timer;
-const projects=[{id:'common',label:'通用'},...(catalog.projects||[])].filter(p=>!projectScope||projectScope.has(p.id));
-const projectMap=new Map(projects.map(p=>[p.id,p]));
-const groups=new Map(projects.map(p=>[p.id,new Set()]));
-const categoryMap=new Map(categories.map(c=>[c.id,c]));
-icons.forEach((icon,index)=>{
-  const c=categoryMap.get(icon.category);
-  icon.index=index;
-  icon.project=icon.project||'common';
-  if(!inScope(icon))return;
-  groups.get(icon.project).add(icon.category);
-  icon.text=[icon.name,icon.label,projectMap.get(icon.project).label,...(icon.tags||[]),c.label,c.english,icon.name.includes('chat')?'聊天 消息 对话':''].join(' ').toLowerCase();
-});
-for(const [id,name] of Object.entries(sources)){
-  if(id==='all'||icons.some(i=>inScope(i)&&i.collection===id)) $('#source').add(new Option(name,id));
+function buildNavigation(){
+  icons=assetsFor(assetKind());
+  perPage=images?24:96;
+  categories=[{id:'all',label:'全部'+kindName()},...(images?catalog.imageCategories||[]:catalog.categories)];
+  const activeProjects=new Set(icons.map(item=>item.project||'common'));
+  projects=[{id:'common',label:'通用'+kindName()},...(catalog.projects||[])]
+    .filter(p=>(!projectScope||projectScope.has(p.id))&&(p.id==='common'||activeProjects.has(p.id)||p.id===state.project));
+  projectMap=new Map(projects.map(p=>[p.id,p]));
+  if(!projectMap.has(state.project))state.project='*';
+  groups=new Map(projects.map(p=>[p.id,new Set()]));
+  categoryMap=new Map(categories.map(c=>[c.id,c]));
+  icons.forEach((icon,index)=>{
+    const c=categoryMap.get(icon.category);
+    icon.index=index;
+    icon.project=icon.project||'common';
+    if(!inScope(icon))return;
+    groups.get(icon.project).add(icon.category);
+    icon.text=[icon.name,icon.label,projectMap.get(icon.project).label,...(icon.tags||[]),c.label,c.english,
+      icon.format,icon.name.includes('chat')?'聊天 消息 对话':''].join(' ').toLowerCase();
+  });
+  $('#source').replaceChildren();
+  const options=images?{all:'全部格式',png:'PNG',jpg:'JPG',webp:'WebP'}:sources;
+  for(const [id,name] of Object.entries(options)){
+    if(id==='all'||icons.some(i=>inScope(i)&&(images?i.format:i.collection)===id))$('#source').add(new Option(name,id));
+  }
+  $('#source').setAttribute('aria-label',images?'图片格式':'图标来源');
+  $('#query').placeholder=images?'搜索图片名称或关键词':'搜索图标名称或关键词';
+  $('#query').setAttribute('aria-label',$('#query').placeholder);
+  $('#all-projects span').textContent='全部'+kindName();
+  $('#no-selection').textContent='选择'+kindName()+'查看详情';
+  $('#projects').replaceChildren();
+  document.documentElement.classList.toggle('image-mode',images);
+  document.documentElement.classList.toggle('no-images',images&&!icons.length);
+  $('#icon-controls').hidden=images;
+  $('#image-controls').hidden=!images;
+  $('[data-format="css"]').hidden=!images;
+  $('[data-format="svg"]').hidden=images;
+  $('#styles').hidden=images;
+  $('#copy-name').setAttribute('aria-label','复制'+kindName()+'名称');
+  $('#copy-name').title='复制'+kindName()+'名称';
+  for(const tab of $$('#asset-tabs button')){
+    const active=tab.dataset.kind===assetKind();
+    tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;
+    if(active)$('#asset-panel').setAttribute('aria-labelledby',tab.id);
+    const badge=tab.querySelector('small');
+    if(active){badge.id='count';badge.setAttribute('aria-live','polite');}
+    else {badge.removeAttribute('id');badge.removeAttribute('aria-live');}
+  }
+  addProjectRows();
 }
 function switchProject(project,category='all'){
   state.project=project; state.category=category;
@@ -91,6 +128,7 @@ function toggleGroup(section,expanded){
   section.querySelector('.toggle').setAttribute('aria-expanded',String(expanded));
 }
 $('#all-projects').onclick=()=>switchProject('*');
+function addProjectRows(){
 for(const project of projects){
   const common=project.id==='common';
   const section=el('section','project');section.dataset.project=project.id;
@@ -105,7 +143,7 @@ for(const project of projects){
   row.append(select,toggle);section.append(row,list);
   toggle.onclick=()=>toggleGroup(section,list.hidden);
   select.onclick=()=>{
-    for(const block of $$('.project')) toggleGroup(block,block===section);
+    for(const block of $$('.project')) toggleGroup(block,block===section&&!!list.childElementCount);
     switchProject(project.id);
   };
   for(const c of categories){
@@ -119,7 +157,10 @@ for(const project of projects){
     list.append(button);
   }
   $('#projects').append(section);
-  toggleGroup(section,projects.length===1);
+  const hasCategories=!!list.childElementCount;
+  toggle.hidden=!hasCategories;
+  toggleGroup(section,hasCategories&&(projects.length===1||state.project===project.id));
+}
 }
 function pressed(selector, key, value){
   $$(selector).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[key]===String(value))));
@@ -129,18 +170,19 @@ function inform(message){
   timer=setTimeout(()=>$('#toast').hidden=true,2200);
 }
 function packFor(icon){
-  const n=Math.floor(icon.index/catalog.perPack);
-  if(window.winnerOfflinePack)return window.winnerOfflinePack(n).then(pack=>pack[icon.index%catalog.perPack]);
+  const n=images?icon.pack:Math.floor(icon.index/catalog.perPack);
+  const offset=images?0:icon.index%catalog.perPack;
+  if(window.winnerOfflinePack)return window.winnerOfflinePack(n).then(pack=>pack[offset]);
   if (!promises.has(n)) {
     promises.set(n,new Promise((resolve,reject)=>{
       const script=el('script');
       script.src=catalog.packs[n];
       script.onload=()=>{script.remove();resolve(packs[n]);};
-      script.onerror=()=>{script.remove();promises.delete(n);reject(Error('图标载入失败，请刷新页面重试'));};
+      script.onerror=()=>{script.remove();promises.delete(n);reject(Error('素材载入失败，请刷新页面重试'));};
       document.head.append(script);
     }));
   }
-  return promises.get(n).then(pack=>pack[icon.index%catalog.perPack]);
+  return promises.get(n).then(pack=>pack[offset]);
 }
 const asImage=svg=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
 function paint(svg,color,icon,size,weight){
@@ -155,13 +197,13 @@ function tileArt(tile,icon,pair){
   const image=el('img');image.alt='';
   const dark=icon.previewOnDark||document.documentElement.classList.contains('dark');
   const color=dark?'#F4F6F9':initial.color;
-  image.src=asImage(paint(pair[0],color,icon,30,2));
+  image.src=images?pair[0]:asImage(paint(pair[0],color,icon,30,2));
   tile.firstElementChild.replaceChildren(image);
 }
 function filter(startPage=1){
   const words=state.query.toLowerCase().trim().split(/\s+/).filter(Boolean);
   const matching=icons.filter(i=>inScope(i)&&
-    (state.source==='all'||i.collection===state.source)&&
+    (state.source==='all'||(images?i.format:i.collection)===state.source)&&
     (state.style==='all'||i.variant===state.style||(!i.variant&&state.style==='outline'&&i.renderMode==='stroke'))&&
     words.every(w=>i.text.includes(w)));
   const totals=new Map(projects.map(p=>[p.id,{all:0}]));
@@ -173,9 +215,13 @@ function filter(startPage=1){
     (state.category==='all'||i.category===state.category));
   state.page=startPage;
   $('#count').textContent=fmt(results.length);
+  const other=$('#asset-tabs [aria-selected="false"]');
+  other.querySelector('small').textContent=fmt(assetsFor(other.dataset.kind).filter(item=>
+    inScope(item)&&(state.project==='*'||(item.project||'common')===state.project)).length);
   const currentProject=projectMap.get(state.project);
-  const scopedTitle=categoryMap.get(scopedCategory)?.label||(projectScope&&projects.length===1?projects[0].label:'全部图标');
+  const scopedTitle=categoryMap.get(scopedCategory)?.label||(projectScope&&projects.length===1?projects[0].label:'全部'+kindName());
   $('#title').textContent=state.category==='all'?(currentProject?.label||scopedTitle):categoryMap.get(state.category).label;
+  $('#title').hidden=state.project==='*'&&state.category==='all'&&!scopedCategory&&!projectScope;
   $('#all-projects small').textContent=fmt(matching.length);
   $('#all-projects').classList.toggle('active',state.project==='*');
   for(const block of $$('.project')){
@@ -201,10 +247,17 @@ function draw(){
   $('#max').textContent=max;$('#page').max=max;$('#page').value=state.page;
   $('#prev').disabled=state.page===1;$('#next').disabled=state.page===max;
   $('#pages').hidden=max===1;$('#empty').hidden=!!slice.length;
+  const unfilled=(images||state.project!=='*')&&!icons.some(i=>inScope(i)&&(state.project==='*'||i.project===state.project));
+  $('#empty h2').textContent=unfilled?(images?'还没有图片素材':'该项目暂无图标'):'没有找到匹配的'+kindName();
+  $('#empty p').hidden=$('#learn-import').hidden=!unfilled;
+  $('#empty p').textContent=images?'发送 Figma 链接后，背景贴图、插画等素材会按项目显示在这里。':'可以切回图片，或从「通用图标」中选择合适的图标。';
+  $('#empty i').innerHTML=glyph(unfilled?'photography-video':'search');
+  $('#clear-all').hidden=unfilled;
   $('#tiles').replaceChildren();
   for(const icon of slice){
     const b=el('button','tile');b.dataset.name=icon.name;b.title=icon.label+' · '+icon.name;
     b.append(el('span','art'+(icon.previewOnDark?' dark-tile':'')),el('span','caption',icon.label));
+    if(images)b.append(el('span','tile-size',icon.width+' × '+icon.height+' · '+icon.format.toUpperCase()));
     b.onclick=()=>choose(icon,true);
     $('#tiles').append(b);
     packFor(icon).then(pair=>{if(id===renderId)tileArt(b,icon,pair);}).catch(e=>inform(e.message));
@@ -217,7 +270,7 @@ function choose(icon,open=false){
   selected=icon;raw='';
   $('#details').hidden=!icon;$('#no-selection').hidden=!!icon;
   if(location.hash||open){
-    const hash=icon?'#'+encodeURIComponent(icon.name):'';
+    const hash=images?'#image/'+(icon?encodeURIComponent(icon.name):''):(icon?'#'+encodeURIComponent(icon.name):'#icon/');
     if(location.hash!==hash)history.replaceState(null,'',location.pathname+location.search+hash);
   }
   if(!icon)return;
@@ -227,12 +280,18 @@ function choose(icon,open=false){
     if(icon.previewOnDark)state.color='#FFFFFF';
     else if(state.color==='#FFFFFF')state.color=initial.color;
   }
-  $('#icon-name').textContent=icon.name;
+  $('#icon-name').textContent=images?icon.label:icon.name;
   $('#meta').textContent=[icon.label,icon.project==='common'?'':projectMap.get(icon.project).label,sources[icon.collection]||icon.collection,({outline:'线性',filled:'面性'})[icon.variant]].filter(Boolean).join('  ·  ');
+  if(images){
+    $('#meta').textContent=[projectMap.get(icon.project).label,categoryMap.get(icon.category).label].join('  ·  ');
+    $('#dimensions').textContent=icon.width+' × '+icon.height+' px';
+    $('#image-type').textContent=icon.format.toUpperCase();
+    $('#image-bytes').textContent=icon.bytes>=1048576?(icon.bytes/1048576).toFixed(2)+' MB':Math.max(.1,icon.bytes/1024).toFixed(1)+' KB';
+  }
   $('#original-option').hidden=!icon.hasOriginal;
   $('#weight').hidden=icon.renderMode!=='stroke';
   $('#enlarge img').removeAttribute('src');$('#code pre').textContent='';
-  $('#svg').disabled=$('#png').disabled=$('#copy-code').disabled=true;
+  $('#image-download').disabled=$('#svg').disabled=$('#png').disabled=$('#copy-code').disabled=true;
   if(open){
     $('#inspector').scrollTop=0;
     if(matchMedia('(max-width:1040px)').matches)openPanel('inspector');
@@ -240,7 +299,7 @@ function choose(icon,open=false){
   packFor(icon).then(pair=>{
     if(selected!==icon)return;
     raw=pair;
-    $('#svg').disabled=$('#png').disabled=$('#copy-code').disabled=false;
+    $('#image-download').disabled=$('#svg').disabled=$('#png').disabled=$('#copy-code').disabled=false;
     update();
   }).catch(e=>inform(e.message));
 }
@@ -248,6 +307,13 @@ function currentSvg(){
   return paint((state.original&&raw[1])||raw[0],state.color,selected,state.size,state.stroke);
 }
 function code(){
+  if(images){
+    const path=selected.path;
+    if(state.format==='css')return 'background-image: url("./'+path+'");';
+    if(state.format==='html')return '<img src="./'+path+'" width="'+selected.width+'" height="'+selected.height+'" alt="'+selected.label.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')+'">';
+    if(state.format==='js')return 'const lib = await WinnerIcons.open("./winner-icons/index.html");\nconst src = await lib.image('+JSON.stringify(selected.name)+');';
+    return path;
+  }
   const svg=currentSvg();
   if(state.format==='html')return '<img src="'+asImage(svg)+'" width="'+state.size+'" height="'+state.size+'" alt="'+selected.label.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')+'">';
   if(state.format==='js'){
@@ -261,6 +327,17 @@ function code(){
 }
 function update(){
   if(!raw)return;
+  if(images){
+    pressed('#formats button','format',state.format);
+    pressed('.backdrops button','bg',state.bg);
+    $('#preview').classList.toggle('night',state.bg==='dark');
+    $('#large').classList.toggle('night',state.bg==='dark');
+    const sample=$('#enlarge img');
+    sample.removeAttribute('style');sample.src=raw[0];
+    $('#enlarge').title='查看原图';
+    $('#code pre').textContent=code();
+    return;
+  }
   const src=(state.original&&raw[1])||raw[0];
   const fixed=!/currentColor/i.test(src);
   $('#colors').hidden=fixed;$('.fixed-color').hidden=!fixed;
@@ -331,7 +408,7 @@ function showGuide(importing){
   $('#use-guide').hidden=importing;$('#import-guide').hidden=!importing;$('#help').showModal();
 }
 $('#guide').onclick=()=>showGuide(false);
-$('#import').onclick=()=>showGuide(true);
+$('#import').onclick=$('#learn-import').onclick=()=>showGuide(true);
 $('#plugin-file').hidden=!catalog.hasPlugin;
 $('#copy-repository').hidden=$('#copy-setup').hidden=!catalog.repository;
 if(catalog.repository){
@@ -339,7 +416,7 @@ if(catalog.repository){
   const gitUrl=catalog.repository+'.git';
   $('#repo pre').textContent='git clone '+gitUrl;
   $('#copy-repository').onclick=()=>copy(gitUrl);
-  $('#copy-setup').onclick=()=>copy('请拉取 '+gitUrl+' 并阅读 AGENTS.md。在这个图标库对话中，我后续只发 Figma 链接时，请按仓库技能自动切图、分类并重建项目导航。仅将允许公开的图标同步到 GitHub，若无写权限则生成本地预览和交接包。');
+  $('#copy-setup').onclick=()=>copy('请拉取 '+gitUrl+' 并阅读 AGENTS.md。在本对话中，我后续只发 Figma 链接时，请按仓库技能将图标和图片分别导出、分类，重建两套项目导航。仅将允许公开的素材同步到 GitHub，若无写权限则生成本地预览和交接包。');
 }
 document.addEventListener('keydown',e=>{
   if($('dialog[open]'))return;
@@ -364,6 +441,11 @@ function download(blob,name){
   const a=el('a');a.href=URL.createObjectURL(blob);a.download=name;
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
+$('#image-download').onclick=()=>{
+  if(!images||!raw)return;
+  const link=el('a');link.href=raw[0];link.download=selected.name+'.'+selected.format;
+  document.body.append(link);link.click();link.remove();
+};
 $('#svg').onclick=()=>download(new Blob([currentSvg()],{type:'image/svg+xml;charset=utf-8'}),selected.name+'.svg');
 $('#png').onclick=async()=>{
   const name=selected.name, size=state.size, image=new Image();
@@ -385,18 +467,38 @@ $('#theme').onclick=()=>{
   theme(dark);draw();try{localStorage.setItem('winner-theme',dark?'dark':'light');}catch{}
 };
 try{theme(localStorage.getItem('winner-theme')==='dark');}catch{}
-function fromHash(){
-  let name=location.hash.slice(1);
-  try{name=decodeURIComponent(name);}catch{}
-  state.project='*';
-  $('#source').value=state.source=state.category=state.style='all';
+function setKind(kind,name='',keepProject=false){
+  images=kind==='image';
+  if(!keepProject)state.project='*';
+  state.format=images?'path':'svg';
+  state.source=state.category=state.style='all';
   $('#query').value=state.query='';
-  const scope=icons.filter(inScope);
-  const match=scope.find(i=>i.name===name)||scope.find(i=>i.name==='chat')||scope[0];
-  selected=null;
-  filter(Math.floor(scope.indexOf(match)/perPage)+1);
+  selected=null;raw='';
+  closePanels();buildNavigation();
+  const scope=icons.filter(i=>inScope(i)&&(state.project==='*'||i.project===state.project));
+  const match=scope.find(i=>i.name===name)||(!images&&scope.find(i=>i.name==='chat'))||scope[0];
+  filter(Math.floor(Math.max(0,scope.indexOf(match))/perPage)+1);
   if(match&&selected!==match)choose(match);
-  if(name&&match)history.replaceState(null,'','#'+encodeURIComponent(match.name));
+}
+function fromHash(){
+  const hash=location.hash.slice(1);
+  const kind=hash.startsWith('image/')?'image':hash.startsWith('icon/')?'icon':params.get('kind')||'icon';
+  let name=hash.replace(/^(image|icon)\//,'');
+  try{name=decodeURIComponent(name);}catch{}
+  setKind(kind,name);
+}
+for(const tab of $$('#asset-tabs button')){
+  tab.onclick=()=>{
+    if(assetKind()===tab.dataset.kind)return;
+    history.replaceState(null,'','#'+tab.dataset.kind+'/');
+    setKind(tab.dataset.kind,'',true);
+  };
+  tab.onkeydown=event=>{
+    if(!['ArrowRight','ArrowLeft','Home','End'].includes(event.key))return;
+    event.preventDefault();
+    const next=event.key==='Home'?$('#icons-tab'):event.key==='End'?$('#images-tab'):$('#asset-tabs [aria-selected="false"]');
+    next.focus();next.click();
+  };
 }
 fromHash();
 window.addEventListener('hashchange',fromHash);
