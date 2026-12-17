@@ -82,6 +82,11 @@
   <form method="dialog"><button class="square" data-icon="close" aria-label="关闭"></button></form>
   <section id="use-guide">
     <h2>接入指南</h2>
+    <div class="ai-guide">
+      <h3>把 Git 地址发给开发助手</h3>
+      <p>AI 拉取图标库后，可按当前项目和「通用」查找 SVG，或直接读取项目导航。首次接入时，让助手读取仓库的 AGENTS.md。</p>
+      <button id="copy-repository" class="btn primary"><i data-icon="copy"></i>复制 Git 地址</button>
+    </div>
     <p>选中一个图标，在右侧调整尺寸、线宽和颜色，再复制 SVG 或 HTML。下载的 PNG 使用透明背景。</p>
     <h3>在项目中引用</h3>
     <p>解压图标包，将所需的文件夹放入项目静态资源目录。下方示例使用「沟通交流」里的对话图标。</p>
@@ -98,13 +103,19 @@
   </section>
   <section id="import-guide" hidden>
     <h2>从设计稿导入</h2>
-    <p>在 Figma 桌面端的「插件 → 开发 → 从清单导入插件」中，选择解压后的 manifest.json。</p>
-    <p>选中多个图标，运行 Winner 切图插件并选择分类。将导出的 .winner.json 保存到项目的 inbox 文件夹，也可以直接放入 SVG 文件。</p>
-    <h3>启动自动同步</h3>
-    <p>在已关联 GitHub 的仓库根目录运行以下命令。同步工具会校验文件、更新目录并推送图标变更。发布机需同时开启站点同步。</p>
-    <pre>python3 tools/sync.py --watch</pre>
-    <a id="plugin-file" class="btn primary" href="winner-figma.zip" download><i data-icon="download"></i>下载 Figma 插件</a>
-    <p><a href="https://github.com/zailisder/winner-icon-library/blob/main/docs/sync.md" rel="noopener" target="_blank">查看 GitHub 和站点同步设置</a></p>
+    <div class="ai-guide">
+      <h3>在图标库对话里发送 Figma 链接</h3>
+      <p>AI 识别所属项目，切出 SVG，按现有分类重建导航。有写权限时会同步到 GitHub，新项目与「通用」并列。</p>
+      <button id="copy-setup" class="btn primary"><i data-icon="copy"></i>复制首次接入指令</button>
+    </div>
+    <p>首次使用时，把指令发给已连接 Figma 的 AI 助手。之后在同一导入对话里只需发送设计链接。</p>
+    <p><strong>仓库公开。</strong>只导入允许公开的项目名称和图标。没有写权限时，助手会生成本地预览和图标包。</p>
+    <details>
+      <summary>用 Figma 插件手动导入</summary>
+      <p>在 Figma 桌面端选择「插件 → 开发 → 从清单导入插件」，选择解压后的 manifest.json。选中图标后运行插件，将导出包交给维护者或保存到已启用同步的 inbox 文件夹。</p>
+      <a id="plugin-file" class="btn" href="winner-figma.zip" download><i data-icon="download"></i>下载 Figma 插件</a>
+      <p><a href="https://github.com/zailisder/winner-icon-library/blob/main/docs/sync.md" rel="noopener" target="_blank">查看 GitHub 和站点同步设置</a></p>
+    </details>
   </section>
 </dialog>
 <dialog id="large"><form method="dialog"><button class="square" data-icon="close" aria-label="关闭预览"></button></form><img alt="放大预览"></dialog>

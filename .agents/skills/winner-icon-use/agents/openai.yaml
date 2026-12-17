@@ -1,0 +1,6 @@
+interface:
+  display_name: "Winner 图标引用"
+  short_description: "从 Git 仓库只读获取通用和项目导航，查找真实 SVG 并按业务项目规范接入"
+  default_prompt: "请用 $winner-icon-use 从 Winner 图标库读取导航，查找当前页面需要的图标并接入。"
+policy:
+  allow_implicit_invocation: true

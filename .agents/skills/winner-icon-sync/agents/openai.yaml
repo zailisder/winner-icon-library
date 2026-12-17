@@ -1,0 +1,6 @@
+interface:
+  display_name: "Winner 图标入库"
+  short_description: "从 Figma 链接自动切图、分类、重建项目导航与离线图标库，并按授权同步到 GitHub"
+  default_prompt: "请用 $winner-icon-sync 把我发的 Figma 链接中的图标按项目分类并同步到 Winner 图标库。"
+policy:
+  allow_implicit_invocation: true

@@ -8,7 +8,51 @@
 
 仓库及历史记录公开可读。Winner 和 Necle 素材保留各自的授权范围，详见 [素材说明](NOTICE.txt)。团队的[在线预览](https://winner-icons-hub.codexrfv.chatgpt.site/)仍需单独授权。
 
+## 用 AI 接入
+
+分享这个地址即可找到图标库和团队规则。
+
+```text
+https://github.com/zailisder/winner-icon-library.git
+```
+
+| 使用场景 | 发给 AI 的内容 | AI 自动完成 |
+| --- | --- | --- |
+| 设计师 | 在图标库导入对话中发送 Figma 链接 | 识别项目、切出 SVG、按现有分类归档、重建左侧菜单和离线页面、按授权推送 |
+| 开发者 | 在业务项目里发送上面的 Git 地址 | 拉取图标库、读取系统与分类、查找目标图标、按当前工程规范引用 |
+
+**AI 助手请先读 [AGENTS.md](AGENTS.md)**，再按任务读取[设计入库技能](.agents/skills/winner-icon-sync/SKILL.md)或[开发引用技能](.agents/skills/winner-icon-use/SKILL.md)。只有 Git 地址时走只读流程。不要要求用户先手动分类、导出或运行命令。
+
+Codex 在受信任的仓库工作区中可以发现这两项技能，无需把某台电脑的个人技能复制给同事。第一次从空白对话开始，或使用不会自动加载仓库规则的 AI 时，可将下面这段发给它。图标库网页的「设计稿导入」也可以一键复制。
+
+> 请拉取 https://github.com/zailisder/winner-icon-library.git 并读取 AGENTS.md。在这个图标库对话中，我后续只发 Figma 链接时，请自动切图、分类、重建项目导航，并将允许公开的图标同步到 GitHub。
+
+设计端需要 AI 能读取设计文件、操作本地 Git 并运行 Python 3.9+。没有 GitHub 写权限时，仍会生成可交接的图标包和离线预览。开发端只需读权限。AI 不了解目标页面时会先列出导航和匹配项。
+
+### 分类和更新规则
+
+- 原有基础图标保留在「通用」。一个业务系统一个一级菜单，与「通用」平级。各系统只显示有图标的子分类。
+- 全部项目共用 [catalog.json](catalog.json) 中的 39 类。优先保持同一节点原有分类，再参考设计分组、通用库同名项、名称和标签。证据不足时 AI 回看图形并重试，不把未知项一律放进「基础操作」。
+- 同一节点增量更新，不同项目的同名图标相互独立。系统名称、分类、图标路径和计数由目录驱动。每次同步都重建离线页面，不需要设计师编辑导航代码。
+- 多人同时更新时，导入工具检查导出前的提交编号。若主分支已更新，AI 先核对冲突并基于最新版本重建。无变化时不生成新提交。
+
 ## 开发者
+
+### 从 Git 工作副本读取项目导航
+
+无需启动网站或构建。Node.js 18.3+ 可直接查询工作副本。运行 `node tools/icons.cjs` 返回项目、分类与数量，运行 `node tools/icons.cjs --project 通用 --query 对话` 返回匹配名称和真实 SVG 路径。也可以在业务代码里调用 SDK。
+
+```js
+const sdk = require('./winner-icons.js')
+const lib = sdk.fromCatalog(require('./catalog.json'))
+const menu = lib.navigation()
+const [chat] = lib.list({ projects: ['common'], category: 'communication', query: 'chat' })
+const svg = require('node:fs').readFileSync(chat.path, 'utf8')
+```
+
+`menu` 中每个项目都有 `categories`，每个分类都有 `icons`。图标的 `path` 相对仓库根目录。可选传 `projects`、`category`、`query` 做筛选。重新拉取后再读清单即可获取最新目录。
+
+### 拉取与离线浏览
 
 ```sh
 git clone https://github.com/zailisder/winner-icon-library.git winner-icons
@@ -52,11 +96,9 @@ git pull --ff-only
 
 筛选条件只影响显示范围，下载的 HTML 本身包含全库数据。
 
-## 使用 Codex 自动切图
+## 可选的 Figma 插件导入
 
-向已安装 [winner-icon-sync](skills/winner-icon-sync/SKILL.md) 的 Codex 发送可读取的 Figma 链接，例如「把这个 Figma 画框里的图标同步到采购助手」。技能会按节点提取 SVG、校验项目归属、构建离线 HTML 并核对 GitHub 和私有站点版本。项目名称可省略，默认沿用设计文件或已有菜单名称。项目标识隔离同名图标，同一节点可增量更新。
-
-## 设计师
+没有可读设计稿的 AI 助手时，可使用下面的手动流程。
 
 推送到此仓库的图标、项目名称和生成的 HTML 均可公开下载。仅将可公开分发的内容放入正在同步的收件目录。
 

@@ -175,8 +175,12 @@ def snapshot(inbox, staging, state):
     return new
 
 
-def commit_batch(new):
+def commit_batch(new, *, preview=None, push_base=None):
+    """Stage a complete batch in isolation. Team previews leave main untouched."""
     head = git("rev-parse", "HEAD")
+    if push_base is not None and head != push_base:
+        raise RuntimeError("导出基线已变更，请核对冲突")
+    STATE.mkdir(exist_ok=True)
     with TemporaryDirectory(dir=STATE) as tmp:
         tree = Path(tmp) / "tree"
         git("worktree", "add", "--detach", str(tree), head)
@@ -185,6 +189,8 @@ def commit_batch(new):
                 script(tree, "ingest.py", str(dest))
             paths = changes(tree)
             if not paths:
+                if preview is not None:
+                    shutil.copyfile(tree / "index.html", preview)
                 return None
             for path in paths:
                 file = tree / path
@@ -195,6 +201,10 @@ def commit_batch(new):
                 paths.append("index.html")
             else:
                 script(tree, "build.py")
+            if preview is not None:
+                shutil.copyfile(tree / "index.html", preview)
+                if push_base is None:
+                    return None
             # Pass NUL-separated paths on stdin so large exports fit OS limits.
             filelist = Path(tmp) / "paths"
             filelist.write_bytes(b"".join(os.fsencode(p) + b"\0" for p in paths))
@@ -204,6 +214,13 @@ def commit_batch(new):
             check_main()
             if git("rev-parse", "HEAD") != head:
                 raise RuntimeError("导入期间分支已更新，请重试")
+            if push_base is not None:
+                # A read-only contributor still gets a preview and a package.
+                # Only advance their checkout after the remote accepts the batch.
+                push(imported)
+                check_main()
+                if git("rev-parse", "HEAD") not in {head, imported}:
+                    raise RuntimeError("已推送，工作区同时发生变化，请核对远端 " + imported)
             git("merge", "--ff-only", imported)
             return imported
         finally:

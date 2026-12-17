@@ -1,50 +1,114 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Winner Icons · 引用示例</title>
+<title>Winner Icons · 开发引用</title>
 <style>
-body{max-width:880px;margin:8vh auto;padding:0 24px;color:#1d2129;font:16px/1.6 system-ui,sans-serif}
-h1{font-size:26px}h2{font-size:17px}p{color:#596275}label{display:inline-flex;align-items:center;gap:6px;margin:0 16px 8px 0}
-input{accent-color:#00889a;font:inherit}#items{display:grid;grid-template-columns:repeat(auto-fit,minmax(116px,1fr));gap:12px}
-figure{margin:0;border:1px solid #e6e9ed;display:grid;place-items:center;padding:20px 8px;gap:10px;border-radius:8px;font-size:14px;text-align:center;overflow-wrap:anywhere}
-span{display:flex}#query{width:min(94%,400px);padding:8px 12px;border:1px solid #cdd4dc;border-radius:6px}
-</style></head>
-<body>
+*{box-sizing:border-box}body{max-width:960px;margin:5vh auto;padding:0 20px;color:#1d2129;font:16px/1.55 system-ui,sans-serif}
+h1{font-size:26px}h2{font-size:17px}p{color:#596275}label{display:inline-flex;align-items:center;gap:6px;margin:0 12px 8px 0}
+input,select,button{accent-color:#00889a;font:inherit}button{cursor:pointer}button:disabled{cursor:default}
+#items{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:10px}
+#items button{background:white;color:inherit;border:1px solid #d9e0e3;display:grid;place-items:center;padding:14px 8px;gap:8px;border-radius:8px;overflow-wrap:anywhere}
+#items button:hover,#items button[aria-pressed=true]{border-color:#00889a;background:#eef9f9}
+#items small{font:12px/1.35 monospace;color:#626d79}input[type=search],select{padding:7px 10px;border:1px solid #cdd4dc;border-radius:6px;max-width:100%}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f6f8;padding:12px;border-radius:6px}nav{display:flex;align-items:center;gap:12px;margin:15px 0}
+[hidden]{display:none!important}fieldset{border:0;margin:0 0 10px;padding:0}legend{font-weight:600;margin-bottom:6px}
+</style></head><body>
 <h1>在自己的系统中引用图标</h1>
-<p id="status">正在读取图标库…</p>
-<label id="local" hidden style="display:none">选择离线图标库 <input type="file" accept=".html" id="file"></label>
-<section hidden id="demo"><h2>选择要合并的项目</h2><div id="groups"></div>
-<input id="query" type="search" placeholder="搜索图标，例如 chat" aria-label="搜索图标"><p id="count"></p><div id="items"></div></section>
-<script src="./winner-icons/winner-icons.js"></script>
+<a id="gallery" hidden>打开完整图标导航</a>
+<p id="status" role="status">正在读取图标库…</p>
+<label id="local" hidden>选择图标库的 index.html <input type="file" accept=".html" id="file"></label>
+<section id="demo" hidden>
+<fieldset><legend>项目范围</legend><div id="groups"></div></fieldset>
+<label>分类 <select id="category"></select></label>
+<label>搜索 <input id="query" type="search" placeholder="名称、中文标签或关键词"></label>
+<p id="count" aria-live="polite"></p><div id="items"></div>
+<nav id="pages" hidden aria-label="搜索结果翻页"><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></nav>
+<section id="usage" hidden><h2>引用选中的图标</h2><pre id="snippet"></pre></section>
+</section>
 <script>
-const $=id=>document.getElementById(id);
-async function start(source){
+const $ = id => document.getElementById(id);
+const checkout = location.pathname.endsWith('/examples/use-icons.html');
+const base = new URL(checkout ? '../' : './winner-icons/', location.href);
+const script = document.createElement('script');
+script.src = new URL('winner-icons.js',base).href;
+script.onerror = () => { $('status').textContent='未找到 winner-icons.js，请保持示例与图标库的原有目录结构。'; };
+script.onload = async () => {
   try {
-    const lib=await source;
-    $('groups').replaceChildren();
-    for(const project of lib.projects()){
-      const label=document.createElement('label'),box=document.createElement('input');
-      box.type='checkbox';box.value=project.id;box.checked=true;
-      label.append(box,project.label);$('groups').append(label);
+    if (location.protocol === 'file:') {
+      $('gallery').href=new URL('index.html',base);
+      $('gallery').hidden=false;
+      $('status').textContent='直接打开完整导航即可浏览。要在此示例中调用 SDK，请选择图标库的 index.html。';
+      $('local').hidden=false;
+      $('file').onchange=async event=>{
+        if (!event.target.files.length) return;
+        try { start(await WinnerIcons.openFile(event.target.files[0]),false); }
+        catch (error) { $('status').textContent=error.message; }
+      };
+    } else if (checkout) {
+      const response=await fetch(new URL('catalog.json',base));
+      if (!response.ok) throw Error('读取 catalog.json 失败：HTTP '+response.status);
+      start(WinnerIcons.fromCatalog(await response.json()),true);
+    } else {
+      start(await WinnerIcons.open(new URL('index.html',base)),false);
     }
-    function draw(){
-      const projects=Array.from(document.querySelectorAll('#groups input:checked'),input=>input.value);
-      const icons=lib.list({projects, query:$('query').value});
-      $('count').textContent='匹配 '+icons.length+' 个图标，展示前 24 个';
-      $('items').replaceChildren();
-      for(const icon of icons.slice(0,24)){
-        const tile=document.createElement('figure'),image=document.createElement('span');
-        tile.append(image,icon.label);tile.title=icon.name;$('items').append(tile);
-        lib.mount(image,icon.name,{color:'#00889A',size:30});
+  } catch (error) { $('status').textContent=error.message; }
+};
+document.head.append(script);
+
+function start(lib, usePaths) {
+  const pageSize=24;
+  let page=0;
+  $('groups').replaceChildren();
+  for (const project of lib.navigation()) {
+    const label=document.createElement('label'), box=document.createElement('input');
+    box.type='checkbox'; box.value=project.id; box.checked=true;
+    label.append(box,project.label+' ('+project.count+')'); $('groups').append(label);
+  }
+  $('demo').hidden=false;
+  $('status').textContent=usePaths ? '已读取 Git 工作副本的 catalog.json。选中图标可获取项目引用路径。' :
+    '已读取离线图标库。选中图标可获取 SDK 调用代码。';
+  function draw(updateCategories=true) {
+    const projects=Array.from(document.querySelectorAll('#groups input:checked'),box=>box.value);
+    const query=$('query').value;
+    if (updateCategories) {
+      page=0;
+      const previous=$('category').value, counts=new Map();
+      for (const project of lib.navigation({projects,query})) {
+        for (const category of project.categories) counts.set(category.id,(counts.get(category.id)||0)+category.count);
       }
+      $('category').replaceChildren(new Option('全部分类',''));
+      for (const {id,label} of lib.categories()) {
+        if (counts.has(id)) $('category').add(new Option(label+' ('+counts.get(id)+')',id));
+      }
+      if (counts.has(previous)) $('category').value=previous;
     }
-    $('status').textContent='示例通过 winner-icons.js 读取 index.html 内的图标数据。';
-    $('demo').hidden=false;$('query').oninput=draw;$('groups').onchange=draw;draw();
-  }catch(e){$('status').textContent=e.message;}
+    const icons=lib.list({projects,query,category:$('category').value});
+    const pages=Math.ceil(icons.length/pageSize);
+    $('count').textContent='匹配 '+icons.length.toLocaleString()+' 个图标';
+    $('usage').hidden=true; $('items').replaceChildren(); $('pages').hidden=pages<=1;
+    $('page').textContent=(page+1)+' / '+pages; $('prev').disabled=page===0; $('next').disabled=page+1>=pages;
+    for (const icon of icons.slice(page*pageSize,(page+1)*pageSize)) {
+      const tile=document.createElement('button'), art=document.createElement('span'), id=document.createElement('small');
+      tile.type='button'; id.textContent=icon.name; tile.append(art,icon.label,id); $('items').append(tile);
+      if (usePaths) {
+        const img=document.createElement('img');
+        img.src=new URL(icon.path,base); img.width=30; img.height=30; img.alt=''; art.append(img);
+      } else {
+        lib.mount(art,icon.name,{size:30,color:'#00889A'}).catch(error=>{ $('status').textContent=error.message; });
+      }
+      tile.onclick=()=>{
+        $('items').querySelector('[aria-pressed=true]')?.removeAttribute('aria-pressed');
+        tile.setAttribute('aria-pressed','true');
+        $('usage').hidden=false;
+        $('snippet').textContent=usePaths ? '<img src="./'+icon.path+'" width="24" height="24" alt="">' :
+          'await icons.mount(container, '+JSON.stringify(icon.name)+', {size: 24});';
+      };
+    }
+  }
+  $('query').oninput=()=>draw();
+  $('groups').onchange=()=>draw();
+  $('category').onchange=()=>{page=0;draw(false);};
+  $('prev').onclick=()=>{page--;draw(false);}; $('next').onclick=()=>{page++;draw(false);};
+  draw();
 }
-if(location.protocol==='file:'){
-  $('status').textContent='请从解压后的 winner-icons 文件夹选择 index.html。浏览器只在本地读取文件。';
-  $('local').hidden=false;$('local').style.display='inline-flex';
-  $('file').onchange=e=>{if(e.target.files[0])start(WinnerIcons.openFile(e.target.files[0]));};
-}else start(WinnerIcons.open('./winner-icons/index.html'));
 </script></body></html>

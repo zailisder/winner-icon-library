@@ -1,0 +1,14 @@
+---
+name: winner-icon-use
+description: Use for developer integration when given the Winner icon library Git URL (github.com/zailisder/winner-icon-library), or when asked to find, render, or reuse Winner SVG icons, common and project menus, or categories. 开发接入、只给 Git 地址、查图标、读项目导航。Do not import from Figma or push to the icon repository.
+---
+
+# 开发端使用 Winner Icons
+
+以只读方式读取图标库。由你完成拉取、检索、接入和验证。不要要求开发者安装技能、选分类、生成清单或手动下载图标。
+
+1. 识别当前业务项目和目标页面。复用本地匹配的图标库副本，核对 origin，工作区干净且在 main 时快进拉取。没有合适副本就把 `https://github.com/zailisder/winner-icon-library.git` 浅克隆到独立缓存或临时目录。不要把嵌套 Git 仓库提交到业务项目。记录本次提交编号。没有授权写入业务项目时只读检索。
+2. 在图标库根目录运行 `node tools/icons.cjs` 获得实时的「项目 → 分类 → 数量」，运行 `node tools/icons.cjs --query 对话` 查图标。可传 `--project 项目名 --project common --category 沟通交流 --limit 10`，支持 ID 或中文。默认最多返回 20 个结果。无 Node 时直接解析 `catalog.json`，缺少 project 表示 common，路径为 `icons/<category>/<name>.svg`。只给 Git 地址时先读导航，根据当前业务上下文找需要的图标。没有目标页面时返回可用导航、示例路径与预览入口，不随意改页面。
+3. 优先匹配当前项目及对应语义、线性或面性风格，再看「通用」。精确匹配 name、label，其次看 tags 并核对实际图形。找不到时如实说明，不编造名称、路径或系统。按任务只取所需资源，保留 NOTICE.txt 中适用的授权信息。
+4. 按业务项目既有框架和资源规范接入。个别图标可将返回的 path 所指 SVG 复制至目标静态目录并引用，避免引用临时目录。需要按系统自动读取导航时，使用仓库的 `winner-icons.js` 与清单。Node 可用 `const lib = require('./winner-icons.js').fromCatalog(require('./catalog.json'))`，通过 `lib.navigation()` 获取非空层级，`lib.list({projects:['common'], query:'对话'})` 取得路径。保留与清单相匹配的 SVG 文件，按资源根目录拼接路径。仅需离线 HTML 时用 `await WinnerIcons.open('./winner-icons/index.html')` 读取同源静态文件，调用 `lib.mount(element, name)` 或 `lib.svg(name)`。详细示例见 `examples/use-icons.html`。
+5. 核实每个路径存在，运行目标项目已有的构建或页面检查，确认渲染结果、尺寸、主题和无障碍文本。交付采用的系统、图标名称和实际业务引用位置。下次按同样流程拉取更新。不要启动设计端监听、写入图标库或发布站点。

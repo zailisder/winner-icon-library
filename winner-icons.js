@@ -32,22 +32,9 @@
     });
   }
 
-  async function fromHTML(html) {
-    if (typeof html !== 'string') throw TypeError('fromHTML 需要 HTML 字符串。');
-    // Read only the inert data blocks emitted by the packer. No document or
-    // script elements are created from the input, even for local files.
-    const blocks = new Map();
-    const encoded = /<script type="application\/octet-stream" id="winner-(catalog|pack-\d+)" data-mime="application\/json">([\w+/=]+)<\/script>/g;
-    for (const match of html.matchAll(encoded)) {
-      if (blocks.has(match[1])) throw Error('离线 HTML 存在重复的数据块。');
-      blocks.set(match[1], match[2]);
-    }
-    if (!blocks.has('catalog')) throw Error('请选择 Winner Icons 生成的单文件 HTML。');
-    const catalog = await unzip(blocks.get('catalog'));
-    blocks.delete('catalog');
-    if (!Array.isArray(catalog.categories) || !Array.isArray(catalog.icons) ||
-        !Number.isSafeInteger(catalog.perPack) || catalog.perPack < 1) {
-      throw Error('离线图标清单格式有误。');
+  function makeIndex(catalog) {
+    if (!catalog || !Array.isArray(catalog.categories) || !Array.isArray(catalog.icons)) {
+      throw Error('图标清单格式有误。');
     }
     const projects = [{id:'common', label:'通用'}, ...(catalog.projects || [])];
     const projectLabels = new Map(projects.map(p => [p.id, p.label]));
@@ -56,9 +43,12 @@
     const entries = catalog.icons.map((meta, index) => {
       const icon = {...meta, project:meta.project || 'common'};
       const category = categories.get(icon.category);
-      if (!category || !projectLabels.has(icon.project) || typeof icon.name !== 'string' || byName.has(icon.name)) {
+      if (!category || !projectLabels.has(icon.project) || typeof icon.name !== 'string' ||
+          !/^[\p{L}\p{N}_-]+$/u.test(icon.name) || !/^[\p{L}\p{N}_-]+$/u.test(icon.category) || byName.has(icon.name)) {
         throw Error('离线图标元数据有误。');
       }
+      icon.path = 'icons/'+icon.category+'/'+icon.name+'.svg';
+      if (icon.hasOriginal) icon.originalPath = 'originals/'+icon.category+'/'+icon.name+'.svg';
       const text = [icon.name, icon.label, ...(icon.tags || []), category.label, category.english,
                     projectLabels.get(icon.project)].join(' ').toLowerCase();
       const entry = {icon, index, text};
@@ -75,6 +65,53 @@
         words.every(word => text.includes(word))).map(({icon}) => icon));
     }
 
+    function navigation(options) {
+      const groups = new Map(projects.map(project => [project.id, new Map()]));
+      for (const icon of list(options)) {
+        const group = groups.get(icon.project);
+        if (!group.has(icon.category)) group.set(icon.category, []);
+        group.get(icon.category).push(icon);
+      }
+      const tree = [];
+      for (const project of projects) {
+        const group = groups.get(project.id);
+        if (!group.size) continue;
+        const branch = {...copy(project), count:0, categories:[]};
+        for (const category of categories.values()) {
+          const icons = group.get(category.id);
+          if (!icons) continue;
+          branch.categories.push({...copy(category), count:icons.length, icons});
+          branch.count += icons.length;
+        }
+        tree.push(branch);
+      }
+      return tree;
+    }
+    return {byName, api:{projects:() => copy(projects), categories:() => copy(catalog.categories),
+                         list, navigation}};
+  }
+
+  function fromCatalog(catalog) {
+    return Object.freeze(makeIndex(copy(catalog)).api);
+  }
+
+  async function fromHTML(html) {
+    if (typeof html !== 'string') throw TypeError('fromHTML 需要 HTML 字符串。');
+    // Read only the inert data blocks emitted by the packer. No document or
+    // script elements are created from the input, even for local files.
+    const blocks = new Map();
+    const encoded = /<script type="application\/octet-stream" id="winner-(catalog|pack-\d+)" data-mime="application\/json">([\w+/=]+)<\/script>/g;
+    for (const match of html.matchAll(encoded)) {
+      if (blocks.has(match[1])) throw Error('离线 HTML 存在重复的数据块。');
+      blocks.set(match[1], match[2]);
+    }
+    if (!blocks.has('catalog')) throw Error('请选择 Winner Icons 生成的单文件 HTML。');
+    const catalog = await unzip(blocks.get('catalog'));
+    blocks.delete('catalog');
+    if (!Number.isSafeInteger(catalog.perPack) || catalog.perPack < 1) {
+      throw Error('离线图标清单分页格式有误。');
+    }
+    const {byName, api} = makeIndex(catalog);
     const packs = new Map();
     async function svg(name, options = {}) {
       const entry = byName.get(name);
@@ -101,11 +138,11 @@
       return img;
     }
 
-    return Object.freeze({projects:() => copy(projects), categories:() => copy(catalog.categories),
-                          list, svg, mount});
+    return Object.freeze({...api, svg, mount});
   }
 
   async function open(path) {
+    if (typeof window === 'undefined') throw Error('Node 请使用 fromCatalog 或 fromHTML 读取本地文件。');
     const url = new URL(path, window.document?.baseURI || window.location.href);
     if (!['http:', 'https:'].includes(url.protocol) || url.origin !== window.location.origin ||
         url.username || url.password) {
@@ -123,5 +160,7 @@
     return fromHTML(await file.text());
   }
 
-  window.WinnerIcons = Object.freeze({open, openFile, fromHTML});
+  const sdk = Object.freeze({open, openFile, fromHTML, fromCatalog});
+  if (typeof window !== 'undefined') window.WinnerIcons = sdk;
+  if (typeof module !== 'undefined' && module.exports) module.exports = sdk;
 })();

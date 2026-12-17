@@ -80,3 +80,49 @@ test('reports malformed or unsupported data without evaluating scripts',async()=
   await assert.rejects(setup({DecompressionStream:undefined}).fromHTML(fixture),/gzip|解压/i);
   await assert.rejects(setup().fromHTML('<script>window.iconCatalog={}</script>'));
 });
+
+test('navigation follows catalog order, includes only hits, and links to checked-out files', async()=>{
+  const data={projects:[{id:'unused',label:'空项目'},{id:'erp',label:'采购'}],
+    categories:[{id:'general',label:'基础'},{id:'arrows',label:'箭头'},{id:'empty',label:'空'}],
+    perPack:96,icons:[
+      {name:'erp--next',project:'erp',category:'arrows',label:'下一步'},
+      {name:'left',category:'arrows',label:'左',tags:['指向']},
+      {name:'mail',category:'general',label:'邮件',hasOriginal:true},
+      {name:'right',category:'arrows',label:'右',tags:['指向']}]};
+  const api=await setup().fromHTML(block('catalog',data));
+  const tree=api.navigation();
+  // The VM returns arrays from its own realm.
+  assert.deepEqual(Array.from(tree,p=>p.id),['common','erp']);
+  assert.equal(tree[0].count,3);
+  assert.deepEqual(Array.from(tree[0].categories,c=>c.id),['general','arrows']);
+  assert.equal(tree[0].categories[1].count,2);
+  assert.deepEqual(Array.from(tree[0].categories[1].icons,i=>i.name),['left','right']);
+  const item=tree[1].categories[0].icons[0];
+  assert.equal(item.path,'icons/arrows/erp--next.svg');
+  assert.equal(tree[0].categories[0].icons[0].originalPath,'originals/general/mail.svg');
+  const hits=api.navigation({projects:['common'],category:'arrows',query:'指向'});
+  assert.equal(hits.length,1);
+  assert.equal(hits[0].categories.length,1);
+  assert.equal(hits[0].count,2);
+  hits[0].categories[0].icons[0].tags.length=0;
+  assert.equal(api.list({query:'指向'}).length,2);
+  assert.equal(api.navigation({query:'absent'}).length,0);
+});
+
+test('Node can load a checked-out gallery without a browser or HTTP', async()=>{
+  const {default:sdk}=await import('../winner-icons.js');
+  const lib=await sdk.fromHTML(fixture);
+  assert.equal(lib.navigation()[0].categories[0].icons[0].name,'bell');
+  assert.match(await lib.svg('erp--bell'),/<svg/);
+});
+
+test('fromCatalog indexes the raw Git catalog synchronously without an icon pack', ()=>{
+  const catalog={categories:[{id:'communication',label:'沟通交流'}],
+    icons:[{name:'chat',label:'对话',category:'communication',tags:['消息']}]};
+  const lib=setup().fromCatalog(catalog);
+  catalog.icons[0].tags[0]='changed';
+  assert.equal(lib.navigation({projects:['common'],query:'消息'})[0].count,1);
+  const [match]=lib.list({query:'对话'});
+  assert.equal(match.path,'icons/communication/chat.svg');
+  assert.throws(()=>setup().fromCatalog({...catalog,icons:[{name:'../out',category:'communication'}]}));
+});

@@ -65,7 +65,7 @@ const icons=catalog.icons;
 const fmt=n=>n.toLocaleString('en-US');
 const perPage=96;
 let results=[], selected=null, raw='', renderId=0, timer;
-const projects=[...(catalog.projects||[]),{id:'common',label:'通用'}].filter(p=>!projectScope||projectScope.has(p.id));
+const projects=[{id:'common',label:'通用'},...(catalog.projects||[])].filter(p=>!projectScope||projectScope.has(p.id));
 const projectMap=new Map(projects.map(p=>[p.id,p]));
 const groups=new Map(projects.map(p=>[p.id,new Set()]));
 const categoryMap=new Map(categories.map(c=>[c.id,c]));
@@ -119,7 +119,7 @@ for(const project of projects){
     list.append(button);
   }
   $('#projects').append(section);
-  toggleGroup(section,common);
+  toggleGroup(section,projects.length===1);
 }
 function pressed(selector, key, value){
   $$(selector).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[key]===String(value))));
@@ -333,9 +333,13 @@ function showGuide(importing){
 $('#guide').onclick=()=>showGuide(false);
 $('#import').onclick=()=>showGuide(true);
 $('#plugin-file').hidden=!catalog.hasPlugin;
+$('#copy-repository').hidden=$('#copy-setup').hidden=!catalog.repository;
 if(catalog.repository){
   $('#repo').hidden=false;
-  $('#repo pre').textContent='git clone '+catalog.repository+'.git';
+  const gitUrl=catalog.repository+'.git';
+  $('#repo pre').textContent='git clone '+gitUrl;
+  $('#copy-repository').onclick=()=>copy(gitUrl);
+  $('#copy-setup').onclick=()=>copy('请拉取 '+gitUrl+' 并阅读 AGENTS.md。在这个图标库对话中，我后续只发 Figma 链接时，请按仓库技能自动切图、分类并重建项目导航。仅将允许公开的图标同步到 GitHub，若无写权限则生成本地预览和交接包。');
 }
 document.addEventListener('keydown',e=>{
   if($('dialog[open]'))return;
@@ -398,5 +402,5 @@ fromHash();
 window.addEventListener('hashchange',fromHash);
 if(window.winnerOfflinePack)$('#download-web')?.remove();
 const exampleGroups=['common',...(catalog.projects||[]).slice(0,1).map(p=>p.id)];
-$('#sdk-example').textContent='<script src="./winner-icons/winner-icons.js"></script>\n<script type="module">\nconst lib = await WinnerIcons.open("./winner-icons/index.html");\nconst icons = lib.list({ projects: '+JSON.stringify(exampleGroups)+' });\n</script>';
+$('#sdk-example').textContent='<script src="./winner-icons/winner-icons.js"></script>\n<script type="module">\nconst lib = await WinnerIcons.open("./winner-icons/index.html");\nconst menu = lib.navigation({ projects: '+JSON.stringify(exampleGroups)+' });\n</script>';
 $('#embed-example').textContent='<iframe title="图标库" src="./winner-icons/index.html?embed=1&projects='+exampleGroups.join(',')+'" width="100%" height="720"></iframe>';
