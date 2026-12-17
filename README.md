@@ -1,18 +1,22 @@
-# Winner Icons
+# Winner Icons · 通用与项目图标库
 
-[打开私有图标库](https://winner-icons-hub.codexrfv.chatgpt.site/) · [下载 HTML、引用脚本与示例](https://winner-icons-hub.codexrfv.chatgpt.site/winner-web.zip) · [下载 SVG 合集](https://winner-icons-hub.codexrfv.chatgpt.site/winner-icons.zip) · [下载 Figma 插件](https://winner-icons-hub.codexrfv.chatgpt.site/winner-figma.zip)
+[下载完整图标库 ZIP](https://github.com/zailisder/winner-icon-library/archive/refs/heads/main.zip) · [按分类浏览 SVG](icons/) · [查看接入示例](examples/use-icons.html) · [使用范围](NOTICE.txt)
 
-「全部图标」可以跨项目检索。「通用」保留原有 39 个子分类。新项目导入后会自动生成独立菜单。初始目录从 Winner TDesign 离线规范 v0.2.0 提取了 9,931 个图标。网站和 GitHub 仓库分别管理访问权限，开发者需在相应平台获邀。
+**下载后解压，双击根目录的 `index.html` 即可使用。** 支持离线搜索、调整颜色与尺寸、复制代码，以及下载 SVG 和 PNG。无需安装依赖。
+
+「通用」收录 9,931 个图标，分为 39 类。「全部图标」支持跨项目搜索。新项目导入后会出现在左侧菜单中。
+
+仓库及历史记录公开可读。Winner 和 Necle 素材保留各自的授权范围，详见 [素材说明](NOTICE.txt)。团队的[在线预览](https://winner-icons-hub.codexrfv.chatgpt.site/)仍需单独授权。
 
 ## 开发者
 
 ```sh
-git clone https://github.com/zailisder/winner-icons.git
+git clone https://github.com/zailisder/winner-icon-library.git winner-icons
 cd winner-icons
 git pull --ff-only
 ```
 
-拉取后直接双击仓库根目录的 **index.html** 即可离线使用，无需安装依赖或启动服务。更新后重新打开文件即可看到项目菜单和新图标。
+已有本地副本的开发者只需在仓库目录运行 `git pull --ff-only`，重新打开 `index.html` 即可看到新项目和图标。
 
 在网站搜索图标，选中后可复制 SVG、HTML 或仓库内的文件路径。SVG 与 PNG 下载使用当前颜色和尺寸，线条图标可调粗细。整包包含原始 SVG 目录、可选原稿、清单和授权说明。仓库内的文件按 `icons/<分类编号>/<英文标识>.svg` 存放。
 
@@ -24,7 +28,7 @@ git pull --ff-only
 
 ### 在业务系统中同时使用通用和项目图标
 
-把仓库根目录的 `index.html` 和 `winner-icons.js` 放进业务系统同源的 `winner-icons/` 静态目录。只需加载一次，后续按需解压图标数据。完整示例在网站「接入指南」的接入包中，解压后打开 example.html 即可试用。
+把仓库根目录的 `index.html` 和 `winner-icons.js` 放进业务系统同源的 `winner-icons/` 静态目录。只需加载一次，后续按需解压图标数据。可将 [引用示例](examples/use-icons.html) 放在该目录的上一级运行。
 
 ```html
 <span id="chat"></span>
@@ -46,13 +50,15 @@ git pull --ff-only
 <iframe title="图标库" src="./winner-icons/index.html?embed=1&projects=common&category=communication" width="100%" height="720"></iframe>
 ```
 
-请将文件部署在有相应访问控制的系统中。筛选条件只影响显示范围，下载的 HTML 本身包含全库数据。
+筛选条件只影响显示范围，下载的 HTML 本身包含全库数据。
 
 ## 使用 Codex 自动切图
 
-向已安装 [winner-icon-sync](skills/winner-icon-sync/SKILL.md) 的 Codex 发送可读取的 Figma 链接，例如「把这个 Figma 画框里的图标同步到采购助手」。技能会按节点提取 SVG、校验项目归属、构建离线 HTML 并核对私有 GitHub 和站点版本。项目名称可省略，默认沿用设计文件或已有菜单名称。项目标识隔离同名图标，同一节点可增量更新。
+向已安装 [winner-icon-sync](skills/winner-icon-sync/SKILL.md) 的 Codex 发送可读取的 Figma 链接，例如「把这个 Figma 画框里的图标同步到采购助手」。技能会按节点提取 SVG、校验项目归属、构建离线 HTML 并核对 GitHub 和私有站点版本。项目名称可省略，默认沿用设计文件或已有菜单名称。项目标识隔离同名图标，同一节点可增量更新。
 
 ## 设计师
+
+推送到此仓库的图标、项目名称和生成的 HTML 均可公开下载。仅将可公开分发的内容放入正在同步的收件目录。
 
 1. 在 Figma 桌面端选择 **插件 → 开发 → 从清单导入插件**，选择 [figma-plugin/manifest.json](figma-plugin/manifest.json)。
 2. 选择设计稿中的图标，运行 **Winner 图标批量导出**。每个选中图层可以单独切图，也可以一次切出容器的所有直接子图层。

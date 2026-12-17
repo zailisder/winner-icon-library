@@ -79,7 +79,7 @@ def prepare(root, stage):
             for path in sorted(plugin.iterdir()):
                 if path.is_file() and path.suffix in {'.html','.js','.json','.md','.css'}:
                     add(archive,path.name,path.read_bytes())
-    repository = os.getenv('GITHUB_REPOSITORY','zailisder/winner-icons')
+    repository = os.getenv('GITHUB_REPOSITORY','zailisder/winner-icon-library')
     if re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+',repository):
         manifest['repository'] = 'https://github.com/'+repository
     (stage/'catalog.js').write_text('window.iconCatalog='+compact(manifest)+';\n',encoding='utf-8')
