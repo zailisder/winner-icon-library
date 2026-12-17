@@ -54,29 +54,65 @@ const catalog=window.iconCatalog, packs=window.iconPacks=[], promises=new Map();
 const categories=[{id:'all',label:'全部图标'},...catalog.categories];
 const sources={all:'全部来源',winner:'Winner Figma',necle:'Necle Icons',tdesign:'TDesign',original:'Winner 原稿',custom:'设计稿导入'};
 const initial={size:24,color:'#1D2129',stroke:2,original:false};
-const state={...initial,category:'all',style:'all',source:'all',query:'',page:1,format:'svg',bg:'light'};
+const state={...initial,project:'*',category:'all',style:'all',source:'all',query:'',page:1,format:'svg',bg:'light'};
 const icons=catalog.icons;
 const fmt=n=>n.toLocaleString('en-US');
 const perPage=96;
 let results=[], selected=null, raw='', renderId=0, timer;
-const counts={all:icons.length};
+const projects=[...(catalog.projects||[]),{id:'common',label:'通用'}];
+const projectMap=new Map(projects.map(p=>[p.id,p]));
+const groups=new Map(projects.map(p=>[p.id,new Set()]));
 const categoryMap=new Map(categories.map(c=>[c.id,c]));
 icons.forEach((icon,index)=>{
   const c=categoryMap.get(icon.category);
   icon.index=index;
-  icon.text=[icon.name,icon.label,...(icon.tags||[]),c.label,c.english,icon.name.includes('chat')?'聊天 消息 对话':''].join(' ').toLowerCase();
-  counts[icon.category]=(counts[icon.category]||0)+1;
+  icon.project=icon.project||'common';
+  groups.get(icon.project).add(icon.category);
+  icon.text=[icon.name,icon.label,projectMap.get(icon.project).label,...(icon.tags||[]),c.label,c.english,icon.name.includes('chat')?'聊天 消息 对话':''].join(' ').toLowerCase();
 });
 for(const [id,name] of Object.entries(sources)){
   if(id==='all'||icons.some(i=>i.collection===id)) $('#source').add(new Option(name,id));
 }
-for(const c of categories){
-  const button=el('button');
-  button.dataset.id=c.id;
-  const icon=el('i'); icon.innerHTML=glyph(c.id);
-  button.append(icon,el('span','',c.label),el('small','',fmt(counts[c.id]||0)));
-  button.onclick=()=>{state.category=c.id;closePanels();filter();};
-  $('#categories').append(button);
+function switchProject(project,category='all'){
+  state.project=project; state.category=category;
+  state.query=$('#query').value='';
+  state.source=$('#source').value='all';state.style='all';
+  closePanels();filter();
+}
+function toggleGroup(section,expanded){
+  section.querySelector('.subnav').hidden=!expanded;
+  section.querySelector('.toggle').setAttribute('aria-expanded',String(expanded));
+}
+$('#all-projects').onclick=()=>switchProject('*');
+for(const project of projects){
+  const common=project.id==='common';
+  const section=el('section','project');section.dataset.project=project.id;
+  const row=el('div','project-row'), select=el('button','folder');
+  const icon=el('i'); icon.innerHTML=glyph(common?'layers':'files');
+  select.title=project.label;
+  select.append(icon,el('span','project-name',project.label),el('small'));
+  const toggle=el('button','toggle');toggle.innerHTML=glyph('down');
+  toggle.setAttribute('aria-label','展开或收起'+project.label);
+  const list=el('div','subnav');list.id=common?'categories':'categories-'+project.id;
+  toggle.setAttribute('aria-controls',list.id);
+  row.append(select,toggle);section.append(row,list);
+  toggle.onclick=()=>toggleGroup(section,list.hidden);
+  select.onclick=()=>{
+    for(const block of $$('.project')) toggleGroup(block,block===section);
+    switchProject(project.id);
+  };
+  for(const c of categories){
+    if(c.id==='all'||!groups.get(project.id).has(c.id))continue;
+    const button=el('button');
+    button.dataset.id=c.id;
+    const label=el('span','category-label',c.label);
+    label.append(el('span','english',c.english||'All icons'));
+    button.append(label,el('small'));
+    button.onclick=()=>{state.project=project.id;state.category=c.id;closePanels();filter();};
+    list.append(button);
+  }
+  $('#projects').append(section);
+  toggleGroup(section,common);
 }
 function pressed(selector, key, value){
   $$(selector).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[key]===String(value))));
@@ -87,6 +123,7 @@ function inform(message){
 }
 function packFor(icon){
   const n=Math.floor(icon.index/catalog.perPack);
+  if(window.winnerOfflinePack)return window.winnerOfflinePack(n).then(pack=>pack[icon.index%catalog.perPack]);
   if (!promises.has(n)) {
     promises.set(n,new Promise((resolve,reject)=>{
       const script=el('script');
@@ -120,17 +157,31 @@ function filter(startPage=1){
     (state.source==='all'||i.collection===state.source)&&
     (state.style==='all'||i.variant===state.style||(!i.variant&&state.style==='outline'&&i.renderMode==='stroke'))&&
     words.every(w=>i.text.includes(w)));
-  const totals={all:matching.length};
-  for(const i of matching)totals[i.category]=(totals[i.category]||0)+1;
-  results=state.category==='all'?matching:matching.filter(i=>i.category===state.category);
+  const totals=new Map(projects.map(p=>[p.id,{all:0}]));
+  for(const icon of matching){
+    const group=totals.get(icon.project);group.all++;
+    group[icon.category]=(group[icon.category]||0)+1;
+  }
+  results=matching.filter(i=>(state.project==='*'||state.project===i.project)&&
+    (state.category==='all'||i.category===state.category));
   state.page=startPage;
   $('#count').textContent=fmt(results.length);
-  $('#title').textContent=categoryMap.get(state.category).label;
-  $$('#categories button').forEach(b=>{
-    b.querySelector('small').textContent=fmt(totals[b.dataset.id]||0);
-    if(b.dataset.id===state.category)b.setAttribute('aria-current','page');
-    else b.removeAttribute('aria-current');
-  });
+  const currentProject=projectMap.get(state.project);
+  $('#title').textContent=state.category==='all'&&currentProject?currentProject.label:categoryMap.get(state.category).label;
+  $('#all-projects small').textContent=fmt(matching.length);
+  $('#all-projects').classList.toggle('active',state.project==='*');
+  for(const block of $$('.project')){
+    const project=block.dataset.project;
+    const group=totals.get(project);
+    block.querySelector('.folder small').textContent=fmt(group.all);
+    block.classList.toggle('active',state.project===project);
+    block.querySelector('.folder').classList.toggle('chosen',state.project===project&&state.category==='all');
+    for(const b of block.querySelectorAll('.subnav button')){
+      b.querySelector('small').textContent=fmt(group[b.dataset.id]||0);
+      if(project===state.project&&b.dataset.id===state.category)b.setAttribute('aria-current','page');
+      else b.removeAttribute('aria-current');
+    }
+  }
   pressed('#styles button','style',state.style);
   draw();
 }
@@ -169,7 +220,7 @@ function choose(icon,open=false){
     else if(state.color==='#FFFFFF')state.color=initial.color;
   }
   $('#icon-name').textContent=icon.name;
-  $('#meta').textContent=[icon.label,sources[icon.collection]||icon.collection,({outline:'线性',filled:'面性'})[icon.variant]].filter(Boolean).join('  ·  ');
+  $('#meta').textContent=[icon.label,icon.project==='common'?'':projectMap.get(icon.project).label,sources[icon.collection]||icon.collection,({outline:'线性',filled:'面性'})[icon.variant]].filter(Boolean).join('  ·  ');
   $('#original-option').hidden=!icon.hasOriginal;
   $('#weight').hidden=icon.renderMode!=='stroke';
   $('#enlarge img').removeAttribute('src');$('#code pre').textContent='';
@@ -250,16 +301,13 @@ $('#query').oninput=e=>{state.query=e.target.value;filter();};
 $('#source').onchange=e=>{state.source=e.target.value;state.style='all';filter();};
 $$('[data-style]').forEach(b=>b.onclick=()=>{state.style=b.dataset.style;filter();});
 $('#clear-all').onclick=()=>{
+  state.project='*';
   $('#source').value=state.source=state.category=state.style='all';
   $('#query').value=state.query='';filter();
 };
 $('#prev').onclick=()=>{state.page--;draw();};
 $('#next').onclick=()=>{state.page++;draw();};
 $('#page').onchange=e=>{state.page=Number(e.target.value);draw();};
-$('.folder').onclick=()=>{
-  $('#categories').hidden=!$('#categories').hidden;
-  $('.folder').setAttribute('aria-expanded',String(!$('#categories').hidden));
-};
 function openPanel(id){closePanels();$('#'+id).classList.add('open');$('#shade').hidden=false;}
 function closePanels(){$$('#sidebar,#inspector').forEach(el=>el.classList.remove('open'));$('#shade').hidden=true;}
 $('#menu').onclick=()=>openPanel('sidebar');
@@ -322,6 +370,7 @@ try{theme(localStorage.getItem('winner-theme')==='dark');}catch{}
 function fromHash(){
   let name=location.hash.slice(1);
   try{name=decodeURIComponent(name);}catch{}
+  state.project='*';
   $('#source').value=state.source=state.category=state.style='all';
   $('#query').value=state.query='';
   const match=icons.find(i=>i.name===name)||icons.find(i=>i.name==='chat')||icons[0];

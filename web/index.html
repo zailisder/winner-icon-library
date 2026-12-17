@@ -23,8 +23,8 @@
 </header>
 <div class="workspace">
   <aside id="sidebar" aria-label="图标分类">
-    <button class="folder" aria-expanded="true" aria-controls="categories"><i data-icon="layers"></i>基础图标<i data-icon="down"></i></button>
-    <div id="categories"></div>
+    <button id="all-projects" class="folder"><i data-icon="all"></i><span>全部图标</span><small></small></button>
+    <div id="projects"></div>
   </aside>
   <main>
     <div class="toolrow">
@@ -95,9 +95,10 @@
     <p>在 Figma 桌面端的「插件 → 开发 → 从清单导入插件」中，选择解压后的 manifest.json。</p>
     <p>选中多个图标，运行 Winner 切图插件并选择分类。将导出的 .winner.json 保存到项目的 inbox 文件夹，也可以直接放入 SVG 文件。</p>
     <h3>启动自动同步</h3>
-    <p>在已关联 GitHub 的仓库根目录运行以下命令。同步工具会校验文件、更新目录并推送图标变更。</p>
+    <p>在已关联 GitHub 的仓库根目录运行以下命令。同步工具会校验文件、更新目录并推送图标变更。发布机需同时开启站点同步。</p>
     <pre>python3 tools/sync.py --watch</pre>
     <a id="plugin-file" class="btn primary" href="winner-figma.zip" download><i data-icon="download"></i>下载 Figma 插件</a>
+    <p><a href="https://github.com/zailisder/winner-icons/blob/main/docs/sync.md" rel="noopener" target="_blank">查看 GitHub 和站点同步设置</a></p>
   </section>
 </dialog>
 <dialog id="large"><form method="dialog"><button class="square" data-icon="close" aria-label="关闭预览"></button></form><img alt="放大预览"></dialog>

@@ -40,6 +40,27 @@ def request(token, path, source=None):
     out = subprocess.run(args+[SITE+'/'+path],input=auth.encode(),stdout=subprocess.PIPE,check=True)
     return out.stdout
 
+def same_page(delivered, expected):
+    if delivered == expected:
+        return True
+    # Cloudflare can append its challenge script immediately before </body>.
+    prefix, marker, tail = expected.rpartition(b'</body>')
+    if not marker or not delivered.startswith(prefix) or not delivered.endswith(marker+tail):
+        return False
+    injected = delivered[len(prefix):-len(marker+tail)]
+    return (injected.startswith(b'<script>(function()') and injected.endswith(b'</script>')
+            and injected.count(b'<script>') == 1
+            and b'/cdn-cgi/challenge-platform/' in injected)
+
+
+def verify(token,root=ROOT):
+    if not same_page(request(token,'index.html'),(root/'dist/index.html').read_bytes()):
+        raise RuntimeError('线上首页与构建文件不一致')
+    for file in ['catalog.js','app.js','style.css']:
+        if request(token,file) != (root/'dist'/file).read_bytes():
+            raise RuntimeError('上线内容核对失败 '+file)
+
+
 def publish(token,root=ROOT):
     with tempfile.TemporaryDirectory() as d:
         artifact = Path(d)/'site.bundle'
@@ -47,9 +68,7 @@ def publish(token,root=ROOT):
         result = json.loads(request(token,'_publish',artifact))
     if json.loads(request(token,'_version'))['version'] != result['version']:
         raise RuntimeError('站点版本不一致')
-    for file in ['index.html','catalog.js']:
-        if request(token,file) != (root/'dist'/file).read_bytes():
-            raise RuntimeError('上线内容核对失败 '+file)
+    verify(token,root)
     print('已验证在线版本',result['version'],flush=True)
     return result['version']
 

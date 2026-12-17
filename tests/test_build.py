@@ -31,3 +31,17 @@ class BuildTests(TestCase):
                         if original:
                             self.assertEqual(original,archive.read('originals/'+path).decode().strip())
                 self.assertNotIn('sourceNodeId',str(catalog))
+
+    def test_project_identity_reaches_gallery(self):
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/'web').mkdir()
+            (root/'NOTICE.txt').write_text('notice')
+            path=root/'icons/general/proj--home.svg'
+            path.parent.mkdir(parents=True)
+            path.write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle r="5"/></svg>')
+            (root/'catalog.json').write_text(json.dumps(dict(projects=[dict(id='proj',label='采购助手')],categories=[dict(id='general')],icons=[dict(project='proj',name='proj--home',category='general')])))
+            build(root,root/'dist')
+            data=json.loads((root/'dist/catalog.js').read_text().split('=',1)[1].strip().rstrip(';'))
+            self.assertEqual(data['projects'],[{'id':'proj','label':'采购助手'}])
+            self.assertEqual(data['icons'][0]['project'],'proj')

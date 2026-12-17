@@ -24,13 +24,19 @@ def add(archive, path, content):
 def prepare(root, stage):
     shutil.copytree(root/'web', stage, dirs_exist_ok=True)
     shutil.copyfile(root/'NOTICE.txt', stage/'NOTICE.txt')
+    if (root/'docs/sync.md').is_file():
+        shutil.copyfile(root/'docs/sync.md',stage/'sync.md')
     (stage/'data').mkdir()
     data = json.loads((root/'catalog.json').read_text(encoding='utf-8'))
     categories = {c['id'] for c in data['categories']}
     if len(categories) != len(data['categories']):
         raise ValueError('分类编号重复')
     seen = set()
-    manifest = dict(categories=data['categories'],icons=[],perPack=PER_PACK,packs=[])
+    projects = data.get('projects',[])
+    ids = {p['id'] for p in projects}
+    if 'common' in ids or len(ids)!=len(projects):
+        raise ValueError('项目编号重复')
+    manifest = dict(projects=projects,categories=data['categories'],icons=[],perPack=PER_PACK,packs=[])
     with ZipFile(stage/'winner-icons.zip', 'w') as archive:
         for path in ['NOTICE.txt','catalog.json']:
             add(archive, path, (root/path).read_bytes())
@@ -39,6 +45,8 @@ def prepare(root, stage):
             pack = []
             for item in icons[start:start+PER_PACK]:
                 name, category = item['name'],item['category']
+                if item.get('project') and item['project'] not in ids:
+                    raise ValueError('项目未登记 '+name)
                 if (name in seen or category not in categories or
                     not all(re.fullmatch(r'[\w-]+',v) for v in (name,category))):
                     raise ValueError(f'图标名或分类无效或重复 {category}/{name}')
@@ -57,7 +65,7 @@ def prepare(root, stage):
                     pair.append(raw.strip())
                 pack.append(pair)
                 manifest['icons'].append({k:item[k] for k in
-                    ('name','label','category','collection','tags','variant','renderMode','previewOnDark','hasOriginal','colorMode') if item.get(k)})
+                    ('name','label','category','project','collection','tags','variant','renderMode','previewOnDark','hasOriginal','colorMode') if item.get(k)})
             payload = f'window.iconPacks[{len(manifest["packs"])}]={compact(pack)};\n'
             filename = 'data/'+hashlib.sha256(payload.encode()).hexdigest()[:16]+'.js'
             (stage/filename).write_text(payload,encoding='utf-8')
@@ -96,4 +104,12 @@ def build(root=ROOT, out=ROOT/'dist'):
     return count
 
 if __name__ == '__main__':
+    import argparse
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--standalone',action='store_true',help='同时生成可独立打开的根目录 index.html')
+    args=parser.parse_args()
     print(f'已构建 {build():,} 个图标 · dist/index.html')
+    if args.standalone:
+        from standalone import make_standalone
+        make_standalone(ROOT/'dist',ROOT/'index.html')
+        print('已生成离线单文件 index.html')

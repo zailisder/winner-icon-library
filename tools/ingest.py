@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import sys
 import tempfile
+import unicodedata
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -95,19 +96,51 @@ def checked_file(path):
         raise ValueError(f"需要普通文件 {path}")
 
 
+def project_metadata(value):
+    if not isinstance(value, dict):
+        raise ValueError("项目需要 id 和 label")
+    key, label = value.get("id"), value.get("label")
+    if (not isinstance(key, str) or len(key) > 40 or key == "common"
+            or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", key)):
+        raise ValueError(f"项目标识无效 {key}")
+    if not isinstance(label, str) or not label.strip() or label.strip() == "通用":
+        raise ValueError("项目名称不能为空或使用保留名称「通用」")
+    return {"id": key, "label": unicodedata.normalize("NFC", label.strip())}
+
+
+def merge_project(catalog, project, batch_labels):
+    key, label = project["id"], project["label"]
+    if batch_labels.setdefault(key, label) != label:
+        raise ValueError(f"同一批次含有冲突的项目名称 {key}")
+    projects = catalog.setdefault("projects", [])
+    previous = None
+    for entry in projects:
+        if entry["id"] == key:
+            previous = entry
+        elif unicodedata.normalize("NFC", entry["label"].strip()).casefold() == label.casefold():
+            raise ValueError(f"项目名称已由其他项目使用 {label}")
+    if previous is None:
+        projects.append(project)
+        return True
+    changed = previous["label"] != label
+    previous["label"] = label
+    return changed
+
+
 def read_items(path, category):
     checked_file(path)
     if path.stat().st_size > 64_000_000:
         raise ValueError(f"输入超过 64 MB {path}")
     raw = path.read_text(encoding="utf-8-sig")
     if path.suffix.lower() == ".svg":
-        return [dict(name=path.stem, category=category, svg=raw)]
+        return None, [dict(name=path.stem, category=category, svg=raw)]
     if not path.name.endswith(".winner.json"):
         raise ValueError(f"未知输入格式 {path}")
     package = json.loads(raw)
     if not isinstance(package, dict) or package.get("version") != 1 or not isinstance(package.get("icons"), list):
         raise ValueError(f"无效的 Winner v1 图标包 {path}")
-    return package["icons"]
+    project = project_metadata(package["project"]) if "project" in package else None
+    return project, package["icons"]
 
 
 def inputs(source, categories):
@@ -179,21 +212,32 @@ def ingest(source: Path, root: Path, dry_run=False):
             raise ValueError("现有目录含重名图标")
         changes = {}
         seen = set()
+        batch_labels = {}
         count = 0
         for path, category in inputs(source, categories):
-            for item in read_items(path, category):
+            project, items = read_items(path, category)
+            project_id = project["id"] if project else "common"
+            project_changed = bool(project and items and merge_project(catalog, project, batch_labels))
+            for item in items:
                 if not isinstance(item, dict):
                     raise ValueError(f"无效的图标记录 {path}")
                 name = item.get("name")
                 cat = item.get("category", "general")
                 if not isinstance(name, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,119}", name):
                     raise ValueError(f"图标名必须为小写英文、数字、下划线或连字符 {name}")
+                local_name = name
+                if project:
+                    name = f"{project_id}--{local_name}"
+                elif "--" in name and name not in entries:
+                    raise ValueError(f"双连字符为项目图标保留 {name}")
                 if name in WINDOWS_RESERVED:
                     raise ValueError(f"系统保留文件名 {name}")
                 if not isinstance(cat, str) or cat not in categories or not re.fullmatch(r"[a-z0-9-]+", cat):
                     raise ValueError(f"无效分类 {cat}")
                 existing = entries.get(name)
-                if name in seen or (existing and (existing.get("collection") != "custom" or existing["category"] != cat or existing["name"] != name)):
+                if name in seen or (existing and (existing.get("collection") != "custom"
+                        or existing.get("project", "common") != project_id
+                        or existing["category"] != cat or existing["name"] != name)):
                     raise ValueError(f"图标名与已有记录冲突 {name}")
                 seen.add(name)
                 dest = root / "icons" / cat / (name + ".svg")
@@ -205,17 +249,19 @@ def ingest(source: Path, root: Path, dry_run=False):
                     svg, box, mode = validate_svg(item.get("svg"))
                 except ValueError as err:
                     raise ValueError(f"{path.name} / {name} · {err}") from err
-                label = item.get("label", name)
+                label = item.get("label", local_name)
                 tags = item.get("tags", [])
                 if not isinstance(label, str) or not label.strip() or not isinstance(tags, list) or not all(isinstance(x,str) for x in tags):
                     raise ValueError(f"名称或标签格式无效 {name}")
                 meta = dict(name=name, label=label.strip(), category=cat, tags=tags,
                             renderMode=mode, license="project-source", collection="custom", viewBox=box)
+                if project:
+                    meta["project"] = project_id
                 data = svg.encode()
                 different = not dest.exists() or dest.read_bytes() != data
                 if different:
                     changes[dest] = data
-                if existing is None or any(existing.get(k) != v for k, v in meta.items()) or different:
+                if project_changed or existing is None or any(existing.get(k) != v for k, v in meta.items()) or different:
                     count += 1
                 if existing is None:
                     catalog["icons"].append(meta)

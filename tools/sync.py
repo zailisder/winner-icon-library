@@ -81,7 +81,7 @@ def review_remote(head, remote):
     records = git("diff", "--raw", "--no-renames", "-z", head, remote).split("\0")
     for meta, path in zip(records[::2], records[1::2]):
         fields = meta.split()
-        if (path != "catalog.json" and not ASSET.fullmatch(path)) or fields[1] not in {
+        if (path not in {"catalog.json", "index.html"} and not ASSET.fullmatch(path)) or fields[1] not in {
                 "100644", "000000"}:
             raise RuntimeError("远端含需手动审查的改动：" + path)
 
@@ -190,7 +190,11 @@ def commit_batch(new):
                 file = tree / path
                 if (path != "catalog.json" and not ASSET.fullmatch(path)) or file.is_symlink():
                     raise RuntimeError("导入器产生了意外路径：" + path)
-            script(tree, "build.py")
+            if (tree / "tools/standalone.py").is_file():
+                script(tree, "build.py", "--standalone")
+                paths.append("index.html")
+            else:
+                script(tree, "build.py")
             # Pass NUL-separated paths on stdin so large exports fit OS limits.
             filelist = Path(tmp) / "paths"
             filelist.write_bytes(b"".join(os.fsencode(p) + b"\0" for p in paths))
@@ -236,7 +240,15 @@ def main():
     parser.add_argument("--inbox", type=Path, default=ROOT / "inbox")
     parser.add_argument("--watch", action="store_true")
     parser.add_argument("--local", action="store_true")
+    parser.add_argument("--publish", action="store_true", help="推送完成后发布到授权的私有站点")
     args = parser.parse_args()
+    if args.publish and args.local:
+        parser.error("--publish 需要已同步的 GitHub 主分支")
+    if args.publish:
+        from publish import publish, getpass
+        token = getpass.getpass("Sites 服务授权（隐藏输入） ")
+        if not token:
+            parser.error("站点授权为空")
     inbox = args.inbox.resolve()
     if inbox == ROOT / "inbox":
         inbox.mkdir(exist_ok=True)
@@ -254,6 +266,18 @@ def main():
                     previous = current
                     last = time.monotonic()
                     cycle(inbox, args.local, state)
+                    if args.publish:
+                        head = git('rev-parse', 'HEAD')
+                        if state.get('published') != head:
+                            # Rebuild from the synced checkout even if dist/ was edited locally.
+                            check_main()
+                            script(ROOT, 'build.py')
+                            check_main()
+                            if head != git('rev-parse', 'HEAD'):
+                                raise RuntimeError('构建期间分支已更新，请重试')
+                            state['site_version'] = publish(token)
+                            state['published'] = head
+                            save(state)
                     print("图标同步完成", flush=True)
             except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as err:
                 if not args.watch:

@@ -18,3 +18,12 @@ class PublishTests(unittest.TestCase):
             for name,(offset,size,compressed) in files.items():
                 value=data[offset:offset+size]
                 self.assertEqual(gzip.decompress(value) if compressed else value,(base/name).read_bytes())
+
+    def test_platform_script_is_allowed_only_after_our_complete_page(self):
+        from tools.publish import same_page
+        page = b'<html><body>Winner</body></html>'
+        extra = b'<script>(function(){var src="/cdn-cgi/challenge-platform/scripts/jsd/main.js"})()</script>'
+        self.assertTrue(same_page(page, page))
+        self.assertTrue(same_page(page.replace(b'</body>',extra+b'</body>'),page))
+        self.assertFalse(same_page(page.replace(b'Winner',b'wrong'),page))
+        self.assertFalse(same_page(page.replace(b'</body>',b'<script>bad()</script></body>'),page))
