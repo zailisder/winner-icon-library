@@ -40,6 +40,8 @@ def prepare(root, stage):
     with ZipFile(stage/'winner-icons.zip', 'w') as archive:
         for path in ['NOTICE.txt','catalog.json']:
             add(archive, path, (root/path).read_bytes())
+        if (root/'winner-icons.js').is_file():
+            add(archive,'winner-icons.js',(root/'winner-icons.js').read_bytes())
         icons = data['icons']
         for start in range(0,len(icons),PER_PACK):
             pack = []
@@ -101,6 +103,19 @@ def build(root=ROOT, out=ROOT/'dist'):
         for old in (out/'data').glob('*.js'):
             if old.name not in active:
                 old.unlink()
+        if (root/'winner-icons.js').is_file() and (root/'tools/standalone.py').is_file():
+            if __package__:
+                from .standalone import make_standalone
+            else:
+                from standalone import make_standalone
+            make_standalone(out,stage/'offline.html')
+            with ZipFile(stage/'winner-web.zip','w') as archive:
+                add(archive,'winner-icons/index.html',(stage/'offline.html').read_bytes())
+                for filename in ['winner-icons.js','NOTICE.txt']:
+                    add(archive,'winner-icons/'+filename,(root/filename).read_bytes())
+                if (root/'examples/use-icons.html').is_file():
+                    add(archive,'example.html',(root/'examples/use-icons.html').read_bytes())
+            (stage/'winner-web.zip').replace(out/'winner-web.zip')
     return count
 
 if __name__ == '__main__':
@@ -110,6 +125,10 @@ if __name__ == '__main__':
     args=parser.parse_args()
     print(f'已构建 {build():,} 个图标 · dist/index.html')
     if args.standalone:
-        from standalone import make_standalone
-        make_standalone(ROOT/'dist',ROOT/'index.html')
+        with ZipFile(ROOT/'dist/winner-web.zip') as archive:
+            data=archive.read('winner-icons/index.html')
+        with TemporaryDirectory(dir=ROOT,prefix='.winner-standalone-') as tmp:
+            path=Path(tmp)/'index.html'
+            path.write_bytes(data)
+            path.replace(ROOT/'index.html')
         print('已生成离线单文件 index.html')

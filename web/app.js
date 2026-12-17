@@ -55,11 +55,17 @@ const categories=[{id:'all',label:'全部图标'},...catalog.categories];
 const sources={all:'全部来源',winner:'Winner Figma',necle:'Necle Icons',tdesign:'TDesign',original:'Winner 原稿',custom:'设计稿导入'};
 const initial={size:24,color:'#1D2129',stroke:2,original:false};
 const state={...initial,project:'*',category:'all',style:'all',source:'all',query:'',page:1,format:'svg',bg:'light'};
+const params=new URLSearchParams(location.search);
+const projectScope=params.has('projects')?new Set(params.get('projects').split(',').map(id=>id.trim())):null;
+const scopedCategory=params.get('category');
+const inScope=icon=>(!projectScope||projectScope.has(icon.project||'common'))&&
+  (!scopedCategory||scopedCategory==='all'||scopedCategory===icon.category);
+if(params.get('embed')==='1')document.documentElement.classList.add('embed');
 const icons=catalog.icons;
 const fmt=n=>n.toLocaleString('en-US');
 const perPage=96;
 let results=[], selected=null, raw='', renderId=0, timer;
-const projects=[...(catalog.projects||[]),{id:'common',label:'通用'}];
+const projects=[...(catalog.projects||[]),{id:'common',label:'通用'}].filter(p=>!projectScope||projectScope.has(p.id));
 const projectMap=new Map(projects.map(p=>[p.id,p]));
 const groups=new Map(projects.map(p=>[p.id,new Set()]));
 const categoryMap=new Map(categories.map(c=>[c.id,c]));
@@ -67,11 +73,12 @@ icons.forEach((icon,index)=>{
   const c=categoryMap.get(icon.category);
   icon.index=index;
   icon.project=icon.project||'common';
+  if(!inScope(icon))return;
   groups.get(icon.project).add(icon.category);
   icon.text=[icon.name,icon.label,projectMap.get(icon.project).label,...(icon.tags||[]),c.label,c.english,icon.name.includes('chat')?'聊天 消息 对话':''].join(' ').toLowerCase();
 });
 for(const [id,name] of Object.entries(sources)){
-  if(id==='all'||icons.some(i=>i.collection===id)) $('#source').add(new Option(name,id));
+  if(id==='all'||icons.some(i=>inScope(i)&&i.collection===id)) $('#source').add(new Option(name,id));
 }
 function switchProject(project,category='all'){
   state.project=project; state.category=category;
@@ -153,7 +160,7 @@ function tileArt(tile,icon,pair){
 }
 function filter(startPage=1){
   const words=state.query.toLowerCase().trim().split(/\s+/).filter(Boolean);
-  const matching=icons.filter(i=>
+  const matching=icons.filter(i=>inScope(i)&&
     (state.source==='all'||i.collection===state.source)&&
     (state.style==='all'||i.variant===state.style||(!i.variant&&state.style==='outline'&&i.renderMode==='stroke'))&&
     words.every(w=>i.text.includes(w)));
@@ -167,7 +174,8 @@ function filter(startPage=1){
   state.page=startPage;
   $('#count').textContent=fmt(results.length);
   const currentProject=projectMap.get(state.project);
-  $('#title').textContent=state.category==='all'&&currentProject?currentProject.label:categoryMap.get(state.category).label;
+  const scopedTitle=categoryMap.get(scopedCategory)?.label||(projectScope&&projects.length===1?projects[0].label:'全部图标');
+  $('#title').textContent=state.category==='all'?(currentProject?.label||scopedTitle):categoryMap.get(state.category).label;
   $('#all-projects small').textContent=fmt(matching.length);
   $('#all-projects').classList.toggle('active',state.project==='*');
   for(const block of $$('.project')){
@@ -242,6 +250,12 @@ function currentSvg(){
 function code(){
   const svg=currentSvg();
   if(state.format==='html')return '<img src="'+asImage(svg)+'" width="'+state.size+'" height="'+state.size+'" alt="'+selected.label.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')+'">';
+  if(state.format==='js'){
+    const options={size:state.size,color:state.color};
+    if(selected.renderMode==='stroke')options.strokeWidth=state.stroke;
+    if(state.original)options.original=true;
+    return '<span id="winner-icon"></span>\n<script src="./winner-icons/winner-icons.js"></script>\n<script type="module">\nconst lib = await WinnerIcons.open("./winner-icons/index.html");\nawait lib.mount(document.getElementById("winner-icon"), '+JSON.stringify(selected.name)+', '+JSON.stringify(options)+');\n</script>';
+  }
   if(state.format==='path')return (state.original?'originals/':'icons/')+selected.category+'/'+selected.name+'.svg';
   return svg;
 }
@@ -373,11 +387,16 @@ function fromHash(){
   state.project='*';
   $('#source').value=state.source=state.category=state.style='all';
   $('#query').value=state.query='';
-  const match=icons.find(i=>i.name===name)||icons.find(i=>i.name==='chat')||icons[0];
+  const scope=icons.filter(inScope);
+  const match=scope.find(i=>i.name===name)||scope.find(i=>i.name==='chat')||scope[0];
   selected=null;
-  filter(Math.floor(match.index/perPage)+1);
-  if(selected!==match)choose(match);
-  if(name)history.replaceState(null,'','#'+encodeURIComponent(match.name));
+  filter(Math.floor(scope.indexOf(match)/perPage)+1);
+  if(match&&selected!==match)choose(match);
+  if(name&&match)history.replaceState(null,'','#'+encodeURIComponent(match.name));
 }
 fromHash();
 window.addEventListener('hashchange',fromHash);
+if(window.winnerOfflinePack)$('#download-web')?.remove();
+const exampleGroups=['common',...(catalog.projects||[]).slice(0,1).map(p=>p.id)];
+$('#sdk-example').textContent='<script src="./winner-icons/winner-icons.js"></script>\n<script type="module">\nconst lib = await WinnerIcons.open("./winner-icons/index.html");\nconst icons = lib.list({ projects: '+JSON.stringify(exampleGroups)+' });\n</script>';
+$('#embed-example').textContent='<iframe title="图标库" src="./winner-icons/index.html?embed=1&projects='+exampleGroups.join(',')+'" width="100%" height="720"></iframe>';

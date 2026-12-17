@@ -101,6 +101,7 @@ def make_standalone(dist: Path, target: Path):
     html = html.replace('"logo.svg"', '"data:image/svg+xml;base64,' + logo + '"')
     html = html.replace('href="./index.html"', 'href="#"')
 
+    html = re.sub(r' *<a [^>]*id="download-web"[^>]*>.*?</a>', '', html)
     raw, catalog = read_assignment(dist / "catalog.js", "window.iconCatalog")
     blocks = [data_block("winner-catalog", raw.encode(), "application/json", True)]
     for index, relative in enumerate(catalog["packs"]):

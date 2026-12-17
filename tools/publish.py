@@ -12,6 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def package(dist):
     files = ['index.html','app.js','style.css','logo.svg','NOTICE.txt','catalog.js','winner-icons.zip']
+    if (dist/'winner-web.zip').is_file():
+        files.append('winner-web.zip')
     if (dist/'winner-figma.zip').is_file():
         files.append('winner-figma.zip')
     files += ['data/'+p.name for p in sorted((dist/'data').glob('*.js'))

@@ -71,7 +71,7 @@
       </div>
       <section id="code">
         <div class="sectionTitle"><h3>开发引用</h3><button id="copy-code" class="plain"><i data-icon="copy"></i>复制代码</button></div>
-        <div id="formats"><button data-format="svg" aria-pressed="true">SVG</button><button data-format="html">HTML</button><button data-format="path">文件路径</button></div>
+        <div id="formats"><button data-format="svg" aria-pressed="true">SVG</button><button data-format="html">HTML</button><button data-format="js">JS 引用</button><button data-format="path">文件路径</button></div>
         <pre tabindex="0"></pre>
       </section>
     </div>
@@ -86,6 +86,12 @@
     <h3>在项目中引用</h3>
     <p>解压图标包，将所需的文件夹放入项目静态资源目录。下方示例使用「沟通交流」里的对话图标。</p>
     <pre>&lt;img src="./icons/communication/chat.svg" width="24" height="24" alt="对话"&gt;</pre>
+    <h3>批量引用多个系统的图标</h3>
+    <p>从仓库拉取最新版本，在应用的同源静态目录中放入 winner-icons/index.html 和 winner-icons/winner-icons.js。可同时读取「通用」与所选项目，也可以嵌入整页图标库。</p>
+    <a class="btn" id="download-web" href="winner-web.zip" download><i data-icon="download"></i>下载 HTML 和引用脚本</a>
+    <pre id="sdk-example"></pre>
+    <pre id="embed-example"></pre>
+    <p>在「开发引用」中选择「JS 引用」，即可复制当前图标的完整示例。</p>
     <div id="repo" hidden><h3>从 GitHub 拉取</h3><pre></pre></div>
     <p>图标包内含分类清单及<a href="NOTICE.txt" target="_blank" rel="noopener">素材授权说明</a>。请在已有授权范围内使用。</p>
     <a href="winner-icons.zip" download class="btn primary"><i data-icon="download"></i>下载全部 SVG</a>

@@ -4,7 +4,7 @@ const types = {
   'index.html':'text/html; charset=utf-8', 'logo.svg':'image/svg+xml',
   'style.css':'text/css; charset=utf-8', 'app.js':'text/javascript; charset=utf-8',
   'catalog.js':'text/javascript; charset=utf-8', 'NOTICE.txt':'text/plain; charset=utf-8',
-  'winner-figma.zip':'application/zip', 'winner-icons.zip':'application/zip'
+  'winner-web.zip':'application/zip', 'winner-figma.zip':'application/zip', 'winner-icons.zip':'application/zip'
 }
 function mime(path) {
   return /^data\/[0-9a-f]{16}\.js$/.test(path) ? types['app.js'] :

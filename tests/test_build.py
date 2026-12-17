@@ -19,6 +19,7 @@ class BuildTests(TestCase):
             self.assertEqual([i['name'] for i in catalog['icons']], [i['name'] for i in expected])
             with ZipFile(out/'winner-icons.zip') as archive:
                 self.assertIn('NOTICE.txt',archive.namelist())
+                self.assertEqual(archive.read('winner-icons.js'),(ROOT/'winner-icons.js').read_bytes())
                 names = [f for f in archive.namelist() if f.startswith('icons/') and f.endswith('.svg')]
                 self.assertEqual(len(names),len(expected))
                 for p, filename in enumerate(catalog['packs']):

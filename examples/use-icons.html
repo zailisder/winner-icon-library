@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Winner Icons · 引用示例</title>
+<style>
+body{max-width:880px;margin:8vh auto;padding:0 24px;color:#1d2129;font:16px/1.6 system-ui,sans-serif}
+h1{font-size:26px}h2{font-size:17px}p{color:#596275}label{display:inline-flex;align-items:center;gap:6px;margin:0 16px 8px 0}
+input{accent-color:#00889a;font:inherit}#items{display:grid;grid-template-columns:repeat(auto-fit,minmax(116px,1fr));gap:12px}
+figure{margin:0;border:1px solid #e6e9ed;display:grid;place-items:center;padding:20px 8px;gap:10px;border-radius:8px;font-size:14px;text-align:center;overflow-wrap:anywhere}
+span{display:flex}#query{width:min(94%,400px);padding:8px 12px;border:1px solid #cdd4dc;border-radius:6px}
+</style></head>
+<body>
+<h1>在自己的系统中引用图标</h1>
+<p id="status">正在读取图标库…</p>
+<label id="local" hidden style="display:none">选择离线图标库 <input type="file" accept=".html" id="file"></label>
+<section hidden id="demo"><h2>选择要合并的项目</h2><div id="groups"></div>
+<input id="query" type="search" placeholder="搜索图标，例如 chat" aria-label="搜索图标"><p id="count"></p><div id="items"></div></section>
+<script src="./winner-icons/winner-icons.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+async function start(source){
+  try {
+    const lib=await source;
+    $('groups').replaceChildren();
+    for(const project of lib.projects()){
+      const label=document.createElement('label'),box=document.createElement('input');
+      box.type='checkbox';box.value=project.id;box.checked=true;
+      label.append(box,project.label);$('groups').append(label);
+    }
+    function draw(){
+      const projects=Array.from(document.querySelectorAll('#groups input:checked'),input=>input.value);
+      const icons=lib.list({projects, query:$('query').value});
+      $('count').textContent='匹配 '+icons.length+' 个图标，展示前 24 个';
+      $('items').replaceChildren();
+      for(const icon of icons.slice(0,24)){
+        const tile=document.createElement('figure'),image=document.createElement('span');
+        tile.append(image,icon.label);tile.title=icon.name;$('items').append(tile);
+        lib.mount(image,icon.name,{color:'#00889A',size:30});
+      }
+    }
+    $('status').textContent='示例通过 winner-icons.js 读取 index.html 内的图标数据。';
+    $('demo').hidden=false;$('query').oninput=draw;$('groups').onchange=draw;draw();
+  }catch(e){$('status').textContent=e.message;}
+}
+if(location.protocol==='file:'){
+  $('status').textContent='请从解压后的 winner-icons 文件夹选择 index.html。浏览器只在本地读取文件。';
+  $('local').hidden=false;$('local').style.display='inline-flex';
+  $('file').onchange=e=>{if(e.target.files[0])start(WinnerIcons.openFile(e.target.files[0]));};
+}else start(WinnerIcons.open('./winner-icons/index.html'));
+</script></body></html>

@@ -166,3 +166,12 @@ dialog h3{margin:18px 0 8px}
 @media(max-width:820px){:root{--top:60px}.workspace{display:block}.workspace main{height:100%}#sidebar{display:none}#sidebar.open{display:block;position:fixed;inset:0 auto 0 0;background:var(--bg);width:255px;z-index:6}#menu{display:flex}header{gap:9px;padding:0 14px}nav a{display:none}nav{margin-left:14px}.actions{gap:10px}#theme{margin:0}.brand{font-size:1.175rem}.brand img{width:30px;height:30px}}
 @media(max-width:620px){header{gap:6px;padding:0 10px}nav{order:2;margin-left:0}nav button{font-size:.8125rem}#theme{display:none}.actions{margin-left:auto;order:3}.actions .plain{font-size:0;gap:0;width:30px;height:34px}#archive span{display:none}#archive{width:34px;height:34px;border:none;padding:0}nav{margin-left:auto}.actions{margin-left:4px;gap:3px}.brand{font-size:1.06rem;gap:7px}.brand img{width:27px;height:27px}main{padding:20px 16px}.search,.source-wrap{height:42px}.search{padding:0 10px;gap:7px}.search input{font-size:.875rem}.search svg{width:18px!important}.toolrow{gap:8px}.source-wrap select{width:102px;padding:0 25px 0 10px;font-size:.8125rem}.source-wrap i{right:7px}kbd{display:none}.titlebar{gap:7px;margin:22px 0 16px}h1{font-size:1.2rem;letter-spacing:-.5px}#count{font-size:.75rem;padding:2px 6px}.seg button{font-size:.8125rem;min-width:41px;height:26px}#tiles{grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:9px}.tile{height:106px}.tile .art img{width:27px;height:27px}.tile .caption{font-size:.75rem;padding-bottom:12px}#preview{height:155px}#pages{gap:9px;font-size:.8125rem}#pages .btn{padding:0 10px}dialog{padding:26px 22px}}
 @media(max-width:380px){.brand{font-size:1rem}nav button{font-size:.75rem}.seg button{min-width:37px}.titlebar{flex-wrap:wrap}#tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.tile{height:96px}#menu{width:25px}}
+.embed{--top:0px}
+.embed header{display:none}
+.embed .workspace{height:100dvh}
+.embed #sidebar{padding-top:15px}
+#help pre+pre{margin-top:10px}
+#formats{gap:14px;flex-wrap:wrap}
+@media(max-width:820px){.embed header{display:flex;height:48px}.embed{--top:48px}.embed header nav,.embed header .actions{display:none}}
+
+#download-web{margin-bottom:12px}
