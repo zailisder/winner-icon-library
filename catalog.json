@@ -220464,7 +220464,103 @@
       "english": "Other images"
     }
   ],
-  "images": [],
+  "images": [
+    {
+      "name": "figma-a7a570b8482df1--fig-e645fd27de4d2e88d6",
+      "label": "品牌圆形标志",
+      "category": "logos",
+      "tags": [
+        "Figma",
+        "全棉时代",
+        "登录",
+        "Logo"
+      ],
+      "format": "png",
+      "width": 400,
+      "height": 400,
+      "bytes": 16338,
+      "path": "images/logos/figma-a7a570b8482df1--fig-e645fd27de4d2e88d6.png",
+      "project": "figma-a7a570b8482df1"
+    },
+    {
+      "name": "figma-a7a570b8482df1--fig-740c4341122a9d625d",
+      "label": "棉花吉祥物打招呼动图",
+      "category": "illustrations",
+      "tags": [
+        "Figma",
+        "登录",
+        "棉花",
+        "吉祥物",
+        "mascot",
+        "GIF",
+        "动画",
+        "打招呼"
+      ],
+      "format": "gif",
+      "width": 560,
+      "height": 752,
+      "bytes": 9969400,
+      "path": "images/illustrations/figma-a7a570b8482df1--fig-740c4341122a9d625d.gif",
+      "project": "figma-a7a570b8482df1"
+    },
+    {
+      "name": "figma-a7a570b8482df1--fig-3289ce72fca42b7a4b",
+      "label": "渠道终端管理平台白色标志",
+      "category": "logos",
+      "tags": [
+        "Figma",
+        "登录",
+        "全棉时代",
+        "平台名称",
+        "白色",
+        "wordmark"
+      ],
+      "format": "png",
+      "width": 440,
+      "height": 56,
+      "bytes": 6342,
+      "path": "images/logos/figma-a7a570b8482df1--fig-3289ce72fca42b7a4b.png",
+      "previewOnDark": true,
+      "project": "figma-a7a570b8482df1"
+    },
+    {
+      "name": "figma-a7a570b8482df1--fig-6624a03a95b775f627",
+      "label": "登录页棉田渐变背景",
+      "category": "backgrounds",
+      "tags": [
+        "Figma",
+        "棉田",
+        "登录",
+        "渐变",
+        "背景",
+        "background"
+      ],
+      "format": "png",
+      "width": 375,
+      "height": 260,
+      "bytes": 143593,
+      "path": "images/backgrounds/figma-a7a570b8482df1--fig-6624a03a95b775f627.png",
+      "project": "figma-a7a570b8482df1"
+    },
+    {
+      "name": "figma-a7a570b8482df1--fig-bafc0ec262fd0c00ab",
+      "label": "棉花装饰",
+      "category": "textures",
+      "tags": [
+        "Figma",
+        "登录",
+        "棉花",
+        "装饰",
+        "cotton"
+      ],
+      "format": "png",
+      "width": 216,
+      "height": 192,
+      "bytes": 51965,
+      "path": "images/textures/figma-a7a570b8482df1--fig-bafc0ec262fd0c00ab.png",
+      "project": "figma-a7a570b8482df1"
+    }
+  ],
   "projects": [
     {
       "id": "figma-a7a570b8482df1",
