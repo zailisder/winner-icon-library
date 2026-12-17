@@ -65,6 +65,10 @@ const svg = require('node:fs').readFileSync(chat.path, 'utf8')
 
 图片使用 `node tools/icons.cjs --kind image` 获取导航，添加 `--project 项目名 --query 背景` 即可查找该系统的贴图。SDK 通过 `lib.list({kind:'image', projects:['common', projectId]})` 查询图片，返回 `path`、`width`、`height`、`bytes` 和 `format` 等信息。请用 `lib.projects()` 中的实际 ID 替换 projectId。图片分类的素材数组为 `images`。在离线页面读取模式中，通过 `await lib.image(name)` 取得媒体地址。GIF 和静态图片使用 `img.src`，MP4 使用带播放控件的 `video.src`。
 
+「通用图片」收录[品牌标识](images/logos/)、[空状态](images/empty-states/)和[背景贴图](images/backgrounds/)。一张素材有 PNG 和 SVG 两种原件时，卡片只计一次。切换详情中的格式即可预览、下载或复制对应的代码。
+
+从 Git 读取时，`path` 指向 PNG，`svgPath` 指向配套的 SVG。读取离线 HTML 时，`await lib.image('empty-no-data')` 返回 PNG，`await lib.image('empty-no-data', {format: 'svg'})` 返回 SVG。查找配套矢量之前可先检查该条目是否包含 `svgPath`。
+
 ### 拉取与离线浏览
 
 ```sh

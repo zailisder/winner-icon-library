@@ -76,8 +76,21 @@ def add_images(root, stage, archive, manifest, data, projects):
             raise ValueError(f'图片尺寸或格式不符 {relative}')
         add(archive, relative.as_posix(), raw)
         url = 'data:' + mime_types[fmt] + ';base64,' + base64.b64encode(raw).decode('ascii')
-        index = write_pack(stage, manifest, [[url, None]])
-        fields = ('name','label','category','tags','format','width','height','bytes','path','project','previewOnDark')
+        vector_url = None
+        vector_fields = ('svgPath','svgBytes','svgWidth','svgHeight')
+        if any(key in item for key in vector_fields):
+            if fmt != 'png':
+                raise ValueError('配套 SVG 需要 PNG 主文件')
+            if __package__:
+                from .ingest import checked_image_svg
+            else:
+                from ingest import checked_image_svg
+            vector = relative.with_suffix('.svg')
+            svg = checked_image_svg(root, vector, item)
+            add(archive, vector.as_posix(), svg)
+            vector_url = 'data:image/svg+xml;base64,' + base64.b64encode(svg).decode('ascii')
+        index = write_pack(stage, manifest, [[url, vector_url]])
+        fields = ('name','label','category','tags','format','width','height','bytes','path','project','previewOnDark') + vector_fields
         manifest['images'].append({**{k:item[k] for k in fields if k in item}, 'pack':index})
 
 

@@ -51,6 +51,30 @@
     }
     return false;
   }
+  // Check the XML root as inert bytes. No SVG markup is inserted or evaluated.
+  function hasSvgRoot(raw) {
+    let text = atob(raw).replace(/^\xEF\xBB\xBF/, '').trim();
+    if (/^<\?xml[\t\r\n ]/.test(text)) {
+      const end = text.indexOf('?>');
+      if (end < 0) return false;
+      text = text.slice(end+2).trimStart();
+    }
+    while (text.startsWith('<!--')) {
+      const end = text.indexOf('-->');
+      if (end < 0) return false;
+      text = text.slice(end+3).trimStart();
+    }
+    while (text.endsWith('-->')) {
+      const start = text.lastIndexOf('<!--');
+      if (start < 0) return false;
+      text = text.slice(0,start).trimEnd();
+    }
+    const root = /^<svg(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>/.exec(text);
+    if (!root) return false;
+    if (root[0].endsWith('/>')) return root[0].length === text.length;
+    return /<\/svg\s*>$/.test(text);
+  }
+
   const safeName = value => typeof value === 'string' && /^[\p{L}\p{N}_-]+$/u.test(value);
   const positive = value => Number.isSafeInteger(value) && value > 0;
 
@@ -72,11 +96,18 @@
         const path = 'images/'+icon.category+'/'+icon.name+'.'+icon.format;
         if (!rasterTypes.has(icon.format) || icon.path !== path ||
             ![icon.width,icon.height,icon.bytes].every(positive)) throw Error('图片文件信息有误。');
+        if (['svgPath','svgBytes','svgWidth','svgHeight'].some(k => Object.hasOwn(icon,k))) {
+          if (icon.format !== 'png' || icon.svgPath !== path.slice(0,-4)+'.svg' ||
+              !positive(icon.svgBytes) || ![icon.svgWidth,icon.svgHeight].every(n => Number.isFinite(n) && n > 0)) {
+            throw Error('图片的 SVG 文件信息有误。');
+          }
+        }
       } else {
         icon.path = 'icons/'+icon.category+'/'+icon.name+'.svg';
         if (icon.hasOriginal) icon.originalPath = 'originals/'+icon.category+'/'+icon.name+'.svg';
       }
       const text = [icon.name, icon.label, ...(icon.tags || []), category.label, category.english, icon.format,
+                    pictures && icon.svgPath ? 'svg' : '',
                     icon.format === 'mp4' ? '视频 video' : icon.format === 'gif' ? '动图 动画' : '',
                     projectLabels.get(icon.project)].join(' ').toLowerCase();
       const entry = {icon, index, text};
@@ -181,24 +212,30 @@
       return render((options.original && pair[1]) || pair[0], entry.icon, options);
     }
 
-    async function image(name) {
+    async function image(name, {format} = {}) {
       const found = images.byName.get(name);
       if (!found) throw Error('找不到图片：' + name);
       const meta = found.icon;
+      if (format === undefined) format = meta.format;
+      const vector = format === 'svg' && !!meta.svgPath;
+      if (!vector && format !== meta.format) throw Error('该图片没有所选格式。');
+      const bytes = vector ? meta.svgBytes : meta.bytes;
+      const mime = vector ? 'image/svg+xml' : rasterTypes.get(format);
       const pack = await loadPack(meta.pack);
-      const data = pack?.[0]?.[0];
-      const prefix = 'data:'+rasterTypes.get(meta.format)+';base64,';
+      const data = pack?.[0]?.[vector ? 1 : 0];
+      const prefix = 'data:'+mime+';base64,';
       if (typeof data !== 'string' || !data.startsWith(prefix)) throw Error('图片数据格式不匹配。');
       const raw = data.slice(prefix.length);
-      if (raw.length !== 4*Math.ceil(meta.bytes/3) || !/^[A-Za-z0-9+/]+={0,2}$/.test(raw) ||
-          raw.length*3/4 - (raw.endsWith('==') ? 2 : raw.endsWith('=') ? 1 : 0) !== meta.bytes) {
+      if (raw.length !== 4*Math.ceil(bytes/3) || !/^[A-Za-z0-9+/]+={0,2}$/.test(raw) ||
+          raw.length*3/4 - (raw.endsWith('==') ? 2 : raw.endsWith('=') ? 1 : 0) !== bytes) {
         throw Error('图片数据长度或编码有误。');
       }
       const head = atob(raw.slice(0,16));
-      const valid = meta.format === 'png' ? head.startsWith('\x89PNG\r\n\x1a\n') :
-                    meta.format === 'jpg' ? head.startsWith('\xff\xd8\xff') :
-                    meta.format === 'gif' ? /^GIF8[79]a/.test(head) :
-                    meta.format === 'mp4' ? hasMp4Type(raw,meta.bytes) :
+      const valid = vector ? hasSvgRoot(raw) :
+                    format === 'png' ? head.startsWith('\x89PNG\r\n\x1a\n') :
+                    format === 'jpg' ? head.startsWith('\xff\xd8\xff') :
+                    format === 'gif' ? /^GIF8[79]a/.test(head) :
+                    format === 'mp4' ? hasMp4Type(raw,bytes) :
                     head.startsWith('RIFF') && head.slice(8,12) === 'WEBP';
       if (!valid) throw Error('图片文件类型与清单不一致。');
       return data;

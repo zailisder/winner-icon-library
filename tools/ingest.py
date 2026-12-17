@@ -93,6 +93,69 @@ def validate_svg(raw):
     return raw + "\n", box, mode
 
 
+SVG_IMAGE_FIELDS = ("svgPath", "svgBytes", "svgWidth", "svgHeight")
+
+
+def image_svg_data(raw, relative):
+    _, box, _ = validate_svg(raw)
+    # The downloadable file is the exact UTF-8 source, including the XML
+    # declaration and comments that the icon normalizer removes.
+    data = raw.encode("utf-8")
+    header = re.match(r'^\s*<\?xml\s+([^?<>]+)\?>', raw)
+    if header:
+        encoding = re.search(r"""\bencoding\s*=\s*(['"])(.*?)\1""", header[1])
+        if encoding and encoding[2].lower() not in ("utf-8", "utf8"):
+            raise ValueError("配套 SVG 原文须为 UTF-8")
+    try:
+        ET.fromstring(data)
+    except (ET.ParseError, LookupError) as err:
+        raise ValueError("配套 SVG 原文不是有效 XML") from err
+    width, height = map(float, re.split(r"[\s,]+", box.strip())[2:])
+    meta = dict(svgPath=relative.as_posix(), svgBytes=len(data),
+                svgWidth=int(width) if width.is_integer() else width,
+                svgHeight=int(height) if height.is_integer() else height)
+    return data, meta
+
+
+def checked_image_svg(root, relative, row):
+    path = root / relative
+    if any(p.is_symlink() for p in (path, path.parent, path.parent.parent)):
+        raise ValueError("配套 SVG 路径含符号链接")
+    if (row.get("svgPath") != relative.as_posix() or not path.is_file()
+            or type(row.get("svgBytes")) is not int or row["svgBytes"] != path.stat().st_size
+            or row["svgBytes"] > 8_000_000):
+        raise ValueError("配套 SVG 路径或大小不符")
+    raw, expected = image_svg_data(path.read_bytes().decode("utf-8"), relative)
+    if (any(type(row.get(key)) not in (int,float) for key in ("svgWidth","svgHeight"))
+            or any(row.get(key) != value for key,value in expected.items())):
+        raise ValueError("配套 SVG 元数据不符")
+    return raw
+
+
+def update_image_svg(root, relative, item, existing, changed_primary, meta, changes):
+    vector = relative.with_suffix(".svg")
+    path = root/vector
+    paired = bool(existing and any(key in existing for key in SVG_IMAGE_FIELDS))
+    if not paired and "svg" not in item:
+        return False
+    if meta["format"] != "png":
+        raise ValueError("配套 SVG 需要 PNG 主文件")
+    if path.is_symlink() or (not paired and path.exists()):
+        raise ValueError(f"配套 SVG 目标为符号链接或已有未登记文件 {vector}")
+    current = checked_image_svg(root, vector, existing) if paired else None
+    if "svg" not in item:
+        if changed_primary:
+            raise ValueError("更换已配对的 PNG 时请同时提供 SVG")
+        meta.update({key:existing[key] for key in SVG_IMAGE_FIELDS})
+        return False
+    data, fields = image_svg_data(item["svg"], vector)
+    meta.update(fields)
+    if current != data:
+        changes[path] = data
+        return True
+    return False
+
+
 def checked_file(path):
     if path.is_symlink() or not path.is_file():
         raise ValueError(f"需要普通文件 {path}")
@@ -281,11 +344,12 @@ def image_changes(root, catalog, images, project_id, project_changed, indexed, s
         different = not dest.exists() or dest.stat().st_size != len(data) or dest.read_bytes() != data
         if different:
             changes[dest] = data
+        vector_changed = update_image_svg(root, relative, item, existing, different, meta, changes)
         if previous_path and previous_path != dest and previous_path.exists():
             changes[previous_path] = None
         if not existing:
             catalog.setdefault("images",[]).append(meta)
-        if project_changed or different or not existing or any(existing.get(k) != v for k,v in meta.items()):
+        if project_changed or different or vector_changed or not existing or any(existing.get(k) != v for k,v in meta.items()):
             count += 1
         if existing:
             existing.update(meta)

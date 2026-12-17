@@ -189,3 +189,60 @@ test('GIF and MP4 preserve original MIME, file paths, and format search',async()
     await assert.rejects(bad.image('bell'));
   }
 });
+
+const vectorSource = '\uFEFF<?xml version="1.0"?>\n<!-- 图案 -->\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 19.5 4.25"><rect width="8" height="4"/></svg>\n';
+const vectorBytes = Buffer.from(vectorSource);
+const vectorUrl = 'data:image/svg+xml;base64,'+vectorBytes.toString('base64');
+const pairedPhoto = {...photo,pack:1,svgPath:'images/photos/bell.svg',svgWidth:19.5,svgHeight:4.25,svgBytes:vectorBytes.length};
+
+test('one PNG can also expose its original SVG and be found by its alternate format', async () => {
+  const manifest = {...mixed,images:[pairedPhoto,mixed.images[1]]};
+  const api = await setup().fromHTML(block('catalog',manifest)+block('pack-1',[[imageData,vectorUrl]])+block('pack-2',[[imageData,null]]));
+  assert.equal(await api.image('bell'),imageData);
+  assert.equal(await api.image('bell',{format:'png'}),imageData);
+  assert.equal(await api.image('bell',{format:'svg'}),vectorUrl);
+  const hits = api.list({kind:'image',query:'通用 SVG'});
+  assert.deepEqual(Array.from(hits,r=>[r.name,r.width,r.svgWidth,r.svgHeight]),[['bell',1,19.5,4.25]]);
+  assert.equal(api.navigation({kind:'image',query:'svg'})[0].count,1);
+  await assert.rejects(api.image('erp--bell',{format:'svg'}));
+  await assert.rejects(api.image('bell',{format:'gif'}));
+});
+
+test('the SVG attachment requires complete metadata and the matching PNG basename', () => {
+  for(const key of ['svgPath','svgWidth','svgHeight','svgBytes']){
+    const row = {...pairedPhoto};
+    delete row[key];
+    assert.throws(()=>setup().fromCatalog({...mixed,images:[row]}));
+  }
+  for(const fields of [{svgBytes:0},{svgBytes:2.5},{svgWidth:'8'},{svgWidth:Infinity},{svgHeight:-2.5},{svgHeight:0},{width:1.5},{svgPath:'../bell.svg'},
+    {svgPath:'images/photos/bell.png'},{svgPath:'images/photos/other.svg'},
+    {format:'mp4',path:'images/photos/bell.mp4'}]) {
+    assert.throws(()=>setup().fromCatalog({...mixed,images:[{...pairedPhoto,...fields}]}));
+  }
+});
+
+test('requesting SVG validates the second entry without disrupting the default PNG', async () => {
+  const fake = Buffer.from('<html><svg/></html>');
+  const truncated = Buffer.from('<svg width="4"');
+  const scripts = Buffer.from('<svg-script/>');
+  for(const [data,length] of [
+    [null,vectorBytes.length],[imageData,photo.bytes],[vectorUrl,vectorBytes.length+1],
+    ['data:image/svg+xml;base64,'+fake.toString('base64'),fake.length],
+    ['data:image/svg+xml;base64,'+truncated.toString('base64'),truncated.length],
+    ['data:image/svg+xml;base64,'+scripts.toString('base64'),scripts.length],
+    [vectorUrl.slice(0,-4)+'    ',vectorBytes.length]
+  ]){
+    const api=await setup().fromHTML(block('catalog',{...mixed,images:[{...pairedPhoto,svgBytes:length}]})+
+      block('pack-1',[[imageData,data]]));
+    await assert.rejects(api.image('bell',{format:'svg'}));
+    assert.equal(await api.image('bell'),imageData);
+  }
+});
+
+test('original SVG with multiline XML declaration and trailing comments is preserved verbatim',async () => {
+  const bytes=Buffer.from('<?xml\n version="1.0"?>\n<svg xmlns="http://www.w3.org/2000/svg"/>\n<!-- end -->\n');
+  const url='data:image/svg+xml;base64,'+bytes.toString('base64');
+  const entry={...pairedPhoto,svgBytes:bytes.length};
+  const api=await setup().fromHTML(block('catalog',{...mixed,images:[entry]})+block('pack-1',[[imageData,url]]));
+  assert.equal(await api.image('bell',{format:'svg'}),url);
+});
