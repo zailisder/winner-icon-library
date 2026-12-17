@@ -1,0 +1,238 @@
+"""校验并导入 SVG 文件、Figma 导出包或收件箱目录。"""
+import argparse
+from contextlib import contextmanager
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import re
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+NS = "{http://www.w3.org/2000/svg}"
+XLINK = "{http://www.w3.org/1999/xlink}href"
+ELEMENTS = set("""svg g path rect circle ellipse polygon polyline line defs clipPath mask
+linearGradient radialGradient stop pattern symbol use title desc filter feBlend
+feColorMatrix feComposite feFlood feGaussianBlur feOffset feDropShadow""".split())
+ATTRIBUTES = set("""id d x y x1 y1 x2 y2 cx cy r rx ry fx fy fr width height viewBox
+version preserveAspectRatio points transform gradientTransform gradientUnits spreadMethod
+offset clipPathUnits maskUnits maskContentUnits patternUnits patternContentUnits
+patternTransform filterUnits primitiveUnits in in2 result type values mode operator
+stdDeviation dx dy k1 k2 k3 k4 pathLength role aria-hidden aria-label focusable""".split())
+PRESENTATION = set("""fill fill-rule fill-opacity stroke stroke-width stroke-linecap
+stroke-linejoin stroke-opacity stroke-miterlimit stroke-dasharray stroke-dashoffset
+opacity clip-rule clip-path mask mask-type filter stop-color stop-opacity flood-color
+flood-opacity color color-interpolation-filters vector-effect shape-rendering
+display visibility mix-blend-mode isolation overflow""".split())
+LOCAL_ID = r"[A-Za-z_][A-Za-z0-9_.:-]*"
+SIMPLE = re.compile(r"[A-Za-z0-9_.%#,+\s-]+")
+WINDOWS_RESERVED = {"con", "prn", "aux", "nul"} | {
+    f"{prefix}{i}" for prefix in ("com", "lpt") for i in range(1, 10)
+}
+TRANSFORM = re.compile(r"(?:(?:matrix|translate|scale|rotate|skewX|skewY)\([0-9eE+.,\s-]+\)[,\s]*)+")
+
+
+def check_paint(key, value):
+    if key not in PRESENTATION or not (
+        SIMPLE.fullmatch(value)
+        or re.fullmatch(r"url\(#" + LOCAL_ID + r"\)", value)
+        or re.fullmatch(r"(?:rgba?|hsla?)\([0-9+.,%/\s-]+\)", value)
+        or re.fullmatch(r"color\(display-p3 [0-9+.%/\s-]+\)", value)
+    ):
+        raise ValueError(f"不支持的 SVG 样式 {key}")
+
+
+def validate_svg(raw):
+    if not isinstance(raw, str) or len(raw) > 2_000_000:
+        raise ValueError("SVG 缺失或超过大小上限")
+    raw = re.sub(r"^\s*<\?xml\s+[^?<>]*\?>", "", raw).strip()
+    raw = re.sub(r"<!--[^<>]*?-->", "", raw).strip()
+    if "<!" in raw or "<?" in raw:
+        raise ValueError("SVG 含不支持的 XML 声明或注释")
+    try:
+        svg = ET.fromstring(raw)
+    except ET.ParseError as err:
+        raise ValueError(f"SVG 解析失败 {err}") from err
+    if svg.tag != NS + "svg":
+        raise ValueError("SVG 需要声明标准命名空间")
+    mode = "fill"
+    for node in svg.iter():
+        if not node.tag.startswith(NS) or node.tag[len(NS):] not in ELEMENTS:
+            raise ValueError(f"不支持的 SVG 元素 {node.tag}")
+        for key, value in node.attrib.items():
+            if key in ("href", XLINK):
+                if not re.fullmatch("#" + LOCAL_ID, value):
+                    raise ValueError("SVG 只能引用内部元素")
+            elif key == "style":
+                for decl in value.split(";"):
+                    if decl.strip():
+                        prop, _, val = decl.partition(":")
+                        check_paint(prop.strip(), val.strip())
+            elif key in PRESENTATION:
+                check_paint(key, value)
+            elif key in {"transform", "patternTransform", "gradientTransform"}:
+                if not TRANSFORM.fullmatch(value):
+                    raise ValueError(f"SVG 变换无效 {key}")
+            elif key not in ATTRIBUTES or not SIMPLE.fullmatch(value):
+                raise ValueError(f"不支持的 SVG 属性 {key}")
+            if key == "stroke" and value != "none":
+                mode = "stroke"
+    box = svg.get("viewBox")
+    if box is None:
+        dims = [svg.get(k, "").removesuffix("px") for k in ("width", "height")]
+        box = "0 0 " + " ".join(dims)
+    numbers = [float(x) for x in re.split(r"[\s,]+", box.strip())]
+    if len(numbers) != 4 or not all(map(math.isfinite, numbers)) or min(numbers[2:]) <= 0:
+        raise ValueError("SVG 需要有效的 viewBox 或宽高")
+    return raw + "\n", box, mode
+
+
+def checked_file(path):
+    if path.is_symlink() or not path.is_file():
+        raise ValueError(f"需要普通文件 {path}")
+
+
+def read_items(path, category):
+    checked_file(path)
+    if path.stat().st_size > 64_000_000:
+        raise ValueError(f"输入超过 64 MB {path}")
+    raw = path.read_text(encoding="utf-8-sig")
+    if path.suffix.lower() == ".svg":
+        return [dict(name=path.stem, category=category, svg=raw)]
+    if not path.name.endswith(".winner.json"):
+        raise ValueError(f"未知输入格式 {path}")
+    package = json.loads(raw)
+    if not isinstance(package, dict) or package.get("version") != 1 or not isinstance(package.get("icons"), list):
+        raise ValueError(f"无效的 Winner v1 图标包 {path}")
+    return package["icons"]
+
+
+def inputs(source, categories):
+    if source.is_symlink():
+        raise ValueError(f"不接受符号链接 {source}")
+    if not source.is_dir():
+        yield source, source.parent.name if source.parent.name in categories else "general"
+        return
+    for path in sorted(source.rglob("*")):
+        if path.is_symlink():
+            raise ValueError(f"不接受符号链接 {path}")
+        if path.is_dir() or not (path.suffix.lower() == ".svg" or path.name.endswith(".winner.json")):
+            continue
+        rel = path.relative_to(source)
+        if len(rel.parts) == 1:
+            yield path, "general"
+        elif len(rel.parts) == 2 and rel.parts[0] in categories and path.suffix.lower() == ".svg":
+            yield path, rel.parts[0]
+        else:
+            raise ValueError(f"无效的收件箱路径 {rel}")
+
+
+@contextmanager
+def import_lock(root):
+    key = hashlib.sha256(os.fsencode(root)).hexdigest()
+    with (Path(tempfile.gettempdir()) / ("winner-icons-" + key + ".lock")).open("a+b") as lock:
+        if os.name == "nt":
+            import msvcrt
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_LOCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
+
+
+def save_batch(root, changes):
+    with tempfile.TemporaryDirectory(dir=root) as temp:
+        staged = Path(temp)
+        for i, content in enumerate(changes.values()):
+            (staged / str(i)).write_bytes(content)
+        done = []
+        try:
+            for i, path in enumerate(changes):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                backup = staged / f"{i}.old" if path.exists() else None
+                if backup:
+                    backup.write_bytes(path.read_bytes())
+                (staged / str(i)).replace(path)
+                done.append((path, backup))
+        except BaseException:
+            for path, backup in reversed(done):
+                if backup:
+                    backup.replace(path)
+                else:
+                    path.unlink()
+            raise
+
+
+def ingest(source: Path, root: Path, dry_run=False):
+    root = root.resolve()
+    with import_lock(root):
+        catalog_path = root / "catalog.json"
+        checked_file(catalog_path)
+        catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+        categories = {c["id"] for c in catalog["categories"]}
+        entries = {v["name"].casefold(): v for v in catalog["icons"]}
+        if len(entries) != len(catalog["icons"]):
+            raise ValueError("现有目录含重名图标")
+        changes = {}
+        seen = set()
+        count = 0
+        for path, category in inputs(source, categories):
+            for item in read_items(path, category):
+                if not isinstance(item, dict):
+                    raise ValueError(f"无效的图标记录 {path}")
+                name = item.get("name")
+                cat = item.get("category", "general")
+                if not isinstance(name, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,119}", name):
+                    raise ValueError(f"图标名必须为小写英文、数字、下划线或连字符 {name}")
+                if name in WINDOWS_RESERVED:
+                    raise ValueError(f"系统保留文件名 {name}")
+                if not isinstance(cat, str) or cat not in categories or not re.fullmatch(r"[a-z0-9-]+", cat):
+                    raise ValueError(f"无效分类 {cat}")
+                existing = entries.get(name)
+                if name in seen or (existing and (existing.get("collection") != "custom" or existing["category"] != cat or existing["name"] != name)):
+                    raise ValueError(f"图标名与已有记录冲突 {name}")
+                seen.add(name)
+                dest = root / "icons" / cat / (name + ".svg")
+                if any(p.is_symlink() for p in (dest, dest.parent, dest.parent.parent)):
+                    raise ValueError(f"目标路径含符号链接 {dest}")
+                if dest.exists() and not existing:
+                    raise ValueError(f"目标已存在且未登记 {dest}")
+                try:
+                    svg, box, mode = validate_svg(item.get("svg"))
+                except ValueError as err:
+                    raise ValueError(f"{path.name} / {name} · {err}") from err
+                label = item.get("label", name)
+                tags = item.get("tags", [])
+                if not isinstance(label, str) or not label.strip() or not isinstance(tags, list) or not all(isinstance(x,str) for x in tags):
+                    raise ValueError(f"名称或标签格式无效 {name}")
+                meta = dict(name=name, label=label.strip(), category=cat, tags=tags,
+                            renderMode=mode, license="project-source", collection="custom", viewBox=box)
+                data = svg.encode()
+                different = not dest.exists() or dest.read_bytes() != data
+                if different:
+                    changes[dest] = data
+                if existing is None or any(existing.get(k) != v for k, v in meta.items()) or different:
+                    count += 1
+                if existing is None:
+                    catalog["icons"].append(meta)
+                else:
+                    existing.update(meta)
+        if count and not dry_run:
+            changes[catalog_path] = (json.dumps(catalog, ensure_ascii=False, indent=2) + "\n").encode()
+            save_batch(root, changes)
+        return count
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path)
+    parser.add_argument("--dry-run", action="store_true", help="仅检查，无写入")
+    args = parser.parse_args()
+    try:
+        print(f"{'预检' if args.dry_run else '导入'}完成，变更 {ingest(args.source, ROOT, args.dry_run)} 个图标")
+    except (ValueError, OSError) as err:
+        sys.exit(f"导入失败：{err}")

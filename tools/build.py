@@ -1,0 +1,99 @@
+"""Build a static, offline-capable gallery from the reviewed SVG directory."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+PER_PACK = 96
+
+def compact(value):
+    return json.dumps(value, ensure_ascii=False, separators=(',', ':'))
+
+def add(archive, path, content):
+    entry = ZipInfo(str(path))
+    entry.compress_type = ZIP_DEFLATED
+    entry.external_attr = 0o100644 << 16
+    archive.writestr(entry, content)
+
+def prepare(root, stage):
+    shutil.copytree(root/'web', stage, dirs_exist_ok=True)
+    shutil.copyfile(root/'NOTICE.txt', stage/'NOTICE.txt')
+    (stage/'data').mkdir()
+    data = json.loads((root/'catalog.json').read_text(encoding='utf-8'))
+    categories = {c['id'] for c in data['categories']}
+    if len(categories) != len(data['categories']):
+        raise ValueError('分类编号重复')
+    seen = set()
+    manifest = dict(categories=data['categories'],icons=[],perPack=PER_PACK,packs=[])
+    with ZipFile(stage/'winner-icons.zip', 'w') as archive:
+        for path in ['NOTICE.txt','catalog.json']:
+            add(archive, path, (root/path).read_bytes())
+        icons = data['icons']
+        for start in range(0,len(icons),PER_PACK):
+            pack = []
+            for item in icons[start:start+PER_PACK]:
+                name, category = item['name'],item['category']
+                if (name in seen or category not in categories or
+                    not all(re.fullmatch(r'[\w-]+',v) for v in (name,category))):
+                    raise ValueError(f'图标名或分类无效或重复 {category}/{name}')
+                seen.add(name)
+                pair = []
+                for folder in ('icons','originals'):
+                    if folder == 'originals' and not item.get('hasOriginal'):
+                        pair.append(None)
+                        continue
+                    path = Path(folder,category,name+'.svg')
+                    raw = (root/path).read_text(encoding='utf-8')
+                    element = ET.fromstring(raw)
+                    if element.tag != '{http://www.w3.org/2000/svg}svg':
+                        raise ValueError(f'不支持的 SVG 根节点 {path}')
+                    add(archive,path.as_posix(),raw)
+                    pair.append(raw.strip())
+                pack.append(pair)
+                manifest['icons'].append({k:item[k] for k in
+                    ('name','label','category','collection','tags','variant','renderMode','previewOnDark','hasOriginal','colorMode') if item.get(k)})
+            payload = f'window.iconPacks[{len(manifest["packs"])}]={compact(pack)};\n'
+            filename = 'data/'+hashlib.sha256(payload.encode()).hexdigest()[:16]+'.js'
+            (stage/filename).write_text(payload,encoding='utf-8')
+            manifest['packs'].append(filename)
+    plugin = root/'figma-plugin'
+    manifest['hasPlugin'] = (plugin/'manifest.json').is_file()
+    if manifest['hasPlugin']:
+        with ZipFile(stage/'winner-figma.zip','w') as archive:
+            for path in sorted(plugin.iterdir()):
+                if path.is_file() and path.suffix in {'.html','.js','.json','.md','.css'}:
+                    add(archive,path.name,path.read_bytes())
+    repository = os.getenv('GITHUB_REPOSITORY','zailisder/winner-icons')
+    if re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+',repository):
+        manifest['repository'] = 'https://github.com/'+repository
+    (stage/'catalog.js').write_text('window.iconCatalog='+compact(manifest)+';\n',encoding='utf-8')
+    return len(seen)
+
+def build(root=ROOT, out=ROOT/'dist'):
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=out.parent,prefix='.winner-build-') as tmp:
+        stage = Path(tmp)
+        count = prepare(root,stage)
+        out.mkdir(exist_ok=True)
+        (out/'data').mkdir(exist_ok=True)
+        chunks = set((stage/'data').iterdir())
+        active = {c.name for c in chunks}
+        for chunk in chunks:
+            chunk.replace(out/'data'/chunk.name)
+        for file in sorted(stage.iterdir(),key=lambda f:f.name=='catalog.js'):
+            if file.is_file():
+                file.replace(out/file.name)
+        # All chunks are content-addressed. Remove leftovers only after the index is live.
+        for old in (out/'data').glob('*.js'):
+            if old.name not in active:
+                old.unlink()
+    return count
+
+if __name__ == '__main__':
+    print(f'已构建 {build():,} 个图标 · dist/index.html')

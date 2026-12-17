@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box}body{margin:0;padding:22px 24px;background:#fbfcfa;color:#182e2c;font:13px/1.5 Inter,-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+h1{font-size:21px;line-height:1.2;letter-spacing:-.6px;margin:0 0 6px}p{margin:0;color:#546663}
+fieldset{margin:19px 0 12px;padding:0;border:0}legend,label.field{font-size:12px;font-weight:650;display:block;margin-bottom:5px}
+.scope{display:flex;gap:3px;padding:3px;border:1px solid #cfdbd6;border-radius:8px;background:#f0f4ef}
+.scope label{flex:1;position:relative;cursor:pointer}.scope input{position:absolute;opacity:0}
+.scope span{display:block;text-align:center;font-size:12px;padding:6px 2px;border-radius:5px;color:#52625e}
+.scope input:checked+span{background:white;color:#006c60;box-shadow:0 1px 4px #153e3225;font-weight:650}.scope input:focus-visible+span{outline:2px solid #008a76}
+select,#prefix{width:100%;border:1px solid #cad7d1;border-radius:6px;padding:7px 9px;background:#fff;color:#203731;font:inherit;margin-bottom:11px}
+small{display:block;color:#526961;font-size:11px;margin-top:-6px}
+button{border:none;border-radius:7px;background:#007366;color:white;width:100%;padding:10px;font-size:13px;line-height:1.4;font-family:inherit;font-weight:600;cursor:pointer;margin-top:17px}
+button:disabled{background:#dce7e2;color:#51665d;cursor:default}button:focus-visible,a:focus-visible{outline:2px solid #007366;outline-offset:3px}
+#status{margin-top:7px;font-size:12px;overflow-wrap:anywhere}a{color:#00695f;font-weight:650}a[hidden]{display:none}
+</style></head><body>
+<h1>导出图标</h1><p>将画布中的矢量图层打包到 Winner 图标库。</p>
+<fieldset><legend>导出范围</legend><div class="scope">
+<label><input type="radio" name="scope" value="selection" checked><span>选中图层</span></label>
+<label><input type="radio" name="scope" value="children"><span>直接子图层</span></label></div></fieldset>
+<label class="field" for="category">图标分类</label><select id="category"><option value="communication">沟通交流</option>
+<option value="arrows">箭头方向</option>
+<option value="general" selected>基础操作</option>
+<option value="navigation">菜单导航</option>
+<option value="files">文件与文档</option>
+<option value="media">媒体与设备</option>
+<option value="users">用户与安全</option>
+<option value="maps">地图与位置</option>
+<option value="brands">品牌与应用</option>
+<option value="cursors">光标与指针</option>
+<option value="accessibility">无障碍</option>
+<option value="animals-nature">动物与自然</option>
+<option value="ar-vr">增强与虚拟现实</option>
+<option value="bookmarks-favorites">书签与收藏</option>
+<option value="business-finance">商务与金融</option>
+<option value="charts">图表</option>
+<option value="design-development">设计与开发</option>
+<option value="editing">编辑</option>
+<option value="emoji">表情</option>
+<option value="fashion-beauty">时尚与美妆</option>
+<option value="filtering-sorting">筛选与排序</option>
+<option value="food">食物</option>
+<option value="gaming">游戏</option>
+<option value="hands">手势</option>
+<option value="healthcare-medical">健康与医疗</option>
+<option value="holidays">节日</option>
+<option value="home-buildings">家居与建筑</option>
+<option value="photography-video">摄影与视频</option>
+<option value="school-education">学校与教育</option>
+<option value="security">安全防护</option>
+<option value="shopping">购物</option>
+<option value="sound-music">声音与音乐</option>
+<option value="sport">运动</option>
+<option value="technology-devices">科技与设备</option>
+<option value="time">时间</option>
+<option value="transportation">交通运输</option>
+<option value="ui-layout">界面与布局</option>
+<option value="weather">天气</option>
+<option value="signs-symbols">标志与符号</option></select>
+<label class="field" for="prefix">文件前缀</label><input id="prefix" maxlength="40" autocomplete="off"><small>同一设计文件请沿用此前缀，以便更新已导出的图标。</small>
+<button id="export" disabled>请选择图层</button><p id="status" role="status" aria-live="polite"></p>
+<a id="download" hidden>再次下载导出包</a>
+<script>
+const get = id => document.getElementById(id);
+const button = get('export'), link = get('download'), status = get('status');
+let selection = {selected:0, children:0}, busy = false;
+const children = () => document.querySelector('input[name=scope]:checked').value === 'children';
+const post = message => parent.postMessage({pluginMessage:message}, '*');
+function refresh() {
+  const count = children() ? selection.children : selection.selected;
+  button.disabled = busy || !count;
+  button.textContent = busy ? '正在导出…' : count ? '导出 ' + count + ' 个图标' : '请选择可导出的图层';
+}
+document.querySelectorAll('input[name=scope]').forEach(input => input.onchange = refresh);
+button.onclick = () => {
+  busy = true;
+  status.textContent = '';
+  if (!link.hidden) URL.revokeObjectURL(link.href);
+  link.hidden = true;
+  refresh();
+  post({type:'export', children:children(), prefix:get('prefix').value, category:get('category').value});
+};
+onmessage = event => {
+  if (event.source !== parent) return;
+  const msg = event.data.pluginMessage;
+  if (!msg) return;
+  if (msg.type === 'prefix') get('prefix').value = msg.value;
+  if (msg.type === 'selection') selection = msg;
+  if (msg.type === 'progress') status.textContent = '正在读取 ' + msg.done + ' / ' + msg.total;
+  if (msg.type === 'error') {busy = false; status.textContent = msg.message;}
+  if (msg.type === 'package') {
+    busy = false;
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(msg.package)], {type:'application/json'}));
+    link.download = get('prefix').value + '.winner.json';
+    link.hidden = false;
+    link.click();
+    status.textContent = '已生成 ' + msg.package.icons.length + ' 个图标，请将导出包放入 inbox 文件夹。';
+  }
+  refresh();
+};
+post({type:'ready'});
+</script></body></html>
