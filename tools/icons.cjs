@@ -15,15 +15,19 @@ function resolveChoice(options, input, commonAlias = false) {
 function lookup() {
   const {values} = parseArgs({options: {
     kind:{type:'string'}, project:{type:'string',multiple:true}, category:{type:'string'},
-    query:{type:'string'}, limit:{type:'string'}
+    query:{type:'string'}, limit:{type:'string'}, scale:{type:'string'}
   }})
   values.kind ??= 'icon'
+  if (values.scale !== undefined && !['1','2','4'].includes(values.scale)) {
+    throw Error('scale 必须是 1、2 或 4')
+  }
   const lib = sdk.fromCatalog(catalog)
   const filter = {
     kind:values.kind,
     projects:values.project?.map(value => resolveChoice(lib.projects({kind:values.kind}),value,true)),
     category:values.category && resolveChoice(lib.categories({kind:values.kind}),values.category),
-    query:values.query
+    query:values.query,
+    scale:values.scale === undefined ? undefined : Number(values.scale)
   }
   if (values.query === undefined) {
     return lib.navigation(filter).map(({categories,...project}) => ({

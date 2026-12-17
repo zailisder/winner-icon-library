@@ -89,8 +89,28 @@ def add_images(root, stage, archive, manifest, data, projects):
             svg = checked_image_svg(root, vector, item)
             add(archive, vector.as_posix(), svg)
             vector_url = 'data:image/svg+xml;base64,' + base64.b64encode(svg).decode('ascii')
-        index = write_pack(stage, manifest, [[url, vector_url]])
-        fields = ('name','label','category','tags','format','width','height','bytes','path','project','previewOnDark') + vector_fields
+        pair = [url, vector_url]
+        if 'scales' in item or 'scale' in item:
+            if __package__:
+                from .ingest import density_records
+            else:
+                from ingest import density_records
+            variants = {}
+            for key,row in density_records(item,relative).items():
+                if int(key) == item['scale']:
+                    continue
+                variant = root/row['path']
+                if (variant.is_symlink() or not variant.is_file() or variant.stat().st_size != row['bytes']
+                        or row['bytes'] > MAX_IMAGE_BYTES):
+                    raise ValueError(f'倍率图片文件无效 {variant}')
+                blob = variant.read_bytes()
+                if len(blob) != row['bytes'] or image_dimensions(blob,fmt) != (row['width'],row['height']):
+                    raise ValueError(f'倍率图片尺寸或格式不符 {variant}')
+                add(archive,row['path'],blob)
+                variants[key] = 'data:'+mime_types[fmt]+';base64,'+base64.b64encode(blob).decode('ascii')
+            pair.append(variants)
+        index = write_pack(stage, manifest, [pair])
+        fields = ('name','label','category','tags','format','width','height','bytes','path','project','previewOnDark','scale','scales') + vector_fields
         manifest['images'].append({**{k:item[k] for k in fields if k in item}, 'pack':index})
 
 

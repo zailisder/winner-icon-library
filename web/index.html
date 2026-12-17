@@ -81,7 +81,10 @@
       <div id="image-controls" hidden>
         <div id="image-variants" class="seg" role="group" aria-label="选择图片文件格式" hidden><button data-image-format="png" aria-pressed="false">PNG</button><button data-image-format="svg" aria-pressed="false">SVG</button></div>
         <dl><div><dt>图片尺寸</dt><dd id="dimensions"></dd></div><div><dt>图片格式</dt><dd id="image-type"></dd></div><div><dt>文件大小</dt><dd id="image-bytes"></dd></div></dl>
-        <div class="downloads"><button class="btn primary" id="image-download"><i data-icon="download"></i>下载原图</button></div>
+        <div class="downloads" id="image-actions">
+          <button class="btn primary" id="image-download" aria-controls="image-scales"><i data-icon="download"></i>下载原图</button>
+          <div id="image-scales" role="group" aria-label="选择下载倍率" hidden></div>
+        </div>
       </div>
       <section id="code">
         <div class="sectionTitle"><h3>开发引用</h3><button id="copy-code" class="plain"><i data-icon="copy"></i>复制代码</button></div>
@@ -121,7 +124,7 @@
     <h2>从设计稿导入</h2>
     <div class="ai-guide">
       <h3>把 Figma 链接发给设计助手</h3>
-      <p>AI 分别盘点 SVG 图标和图片。背景、插画、GIF 动图和 MP4 视频按用途归类，动态素材保留可播放的原件。有写权限时会同步到 GitHub。</p>
+      <p>AI 分别盘点 SVG 图标和图片。背景、插画、GIF 动图和 MP4 视频按用途归类，动态素材保留可播放的原件。静态图片支持 1×、2×、4× 下载，并注明原件与放大版本。有写权限时会同步到 GitHub。</p>
       <button id="copy-setup" class="btn primary"><i data-icon="copy"></i>复制首次接入指令</button>
     </div>
     <p>首次使用时，把指令发给已连接 Figma 的 AI 助手。之后在同一导入对话里只需发送设计链接。</p>

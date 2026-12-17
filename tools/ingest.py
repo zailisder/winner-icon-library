@@ -279,12 +279,122 @@ def save_batch(root, changes):
             raise
 
 
+STATIC_FORMATS = ("png","jpg","webp")
+DENSITIES = (1,2,4)
+DENSITY_SOURCES = ("figma","svg","downsampled","upscaled")
+
+
+def density_path(primary, scale):
+    return primary.with_name(f"{primary.stem}@{scale}x{primary.suffix}")
+
+
+def density_records(meta, primary):
+    """Check the complete catalog mapping before using a path for reading or cleanup."""
+    if "scale" not in meta and "scales" not in meta:
+        return {}
+    base, records = meta.get("scale"), meta.get("scales")
+    if (meta.get("format") not in STATIC_FORMATS or type(base) is not int or base not in DENSITIES
+            or any(type(meta.get(k)) is not int or meta[k] <= 0 for k in ("width","height","bytes"))
+            or not isinstance(records,dict) or set(records) != {"1","2","4"}):
+        raise ValueError("静态图片倍率清单不完整")
+    for scale in DENSITIES:
+        row = records[str(scale)]
+        original = scale == base
+        path = primary if original else density_path(primary,scale)
+        if (not isinstance(row,dict) or row.get("path") != path.as_posix()
+                or any(type(row.get(k)) is not int or row[k] <= 0 for k in ("width","height","bytes"))
+                or row.get("source") not in (("original",) if original else DENSITY_SOURCES)):
+            raise ValueError(f"图片倍率文件元数据无效 {path}")
+        if original and any(row[k] != meta[k] for k in ("width","height","bytes")):
+            raise ValueError("原件倍率元数据不一致")
+        if any(abs(meta[k]*scale-row[k]*base) >= max(scale,base) for k in ("width","height")):
+            raise ValueError(f"倍率图片尺寸不符 {path}")
+    return records
+
+
+def decode_image(encoded, fmt):
+    if __package__:
+        from .images import MAX_IMAGE_BYTES, image_dimensions
+    else:
+        from images import MAX_IMAGE_BYTES, image_dimensions
+    if not isinstance(encoded,str) or len(encoded) > 4*((MAX_IMAGE_BYTES+2)//3):
+        raise ValueError("图片缺失或超过 16 MB")
+    raw = base64.b64decode(encoded, validate=True)
+    width,height = image_dimensions(raw,fmt)
+    return raw,width,height
+
+
+def update_densities(root, primary, item, existing, meta, changed_art, changes):
+    old = {}
+    if existing:
+        old_primary = primary.with_suffix("."+existing["format"])
+        for key,row in density_records(existing,old_primary).items():
+            if int(key) != existing["scale"]:
+                path = root/row["path"]
+                if path.is_symlink():
+                    raise ValueError(f"倍率文件包含符号链接 {path}")
+                old[path] = row
+    explicit = "scale" in item or "scales" in item
+    static = item["format"] in STATIC_FORMATS
+    if not static and explicit:
+        raise ValueError("仅静态图片支持倍率")
+    if "scale" in item and (type(item["scale"]) is not int or item["scale"] not in DENSITIES):
+        raise ValueError("原件倍率须为整数 1、2 或 4")
+    if static and "scales" not in item:
+        if old and not changed_art and not explicit:
+            # A repeated legacy export does not replace a designer's exact variants.
+            for path,row in old.items():
+                if not path.is_file() or path.stat().st_size != row["bytes"]:
+                    raise ValueError(f"已有倍率文件缺失或损坏 {path}")
+            meta.update(scale=existing["scale"],scales=existing["scales"])
+            return False
+        if Path(__file__).with_name("densities.py").is_file():
+            if __package__:
+                from .densities import ensure_scales
+            else:
+                from densities import ensure_scales
+            if meta.get("svgPath") and "svg" not in item:
+                raw = checked_image_svg(root,primary.with_suffix(".svg"),meta)
+                item = {**item,"svg":raw.decode("utf-8")}
+            ensure_scales(item)
+            explicit = True
+        elif old or explicit:
+            raise ValueError("请提供倍率文件或安装完整倍率生成工具")
+    changed = False
+    if static and explicit:
+        base, variants = item.get("scale",1), item.get("scales")
+        if (type(base) is not int or base not in DENSITIES or not isinstance(variants,dict)
+                or set(variants) != {str(n) for n in DENSITIES if n != base}):
+            raise ValueError("需指定 1、2 或 4 倍原件并提供另外两份倍率图片")
+        records = {str(base):{**{k:meta[k] for k in ("path","width","height","bytes")}, "source":"original"}}
+        for key,variant in variants.items():
+            if (not isinstance(variant,dict) or variant.get("source") not in DENSITY_SOURCES):
+                raise ValueError(f"图片倍率来源无效 {key}")
+            raw,w,h = decode_image(variant.get("data"),item["format"])
+            relative = density_path(primary,int(key))
+            path = root/relative
+            if path.is_symlink() or (path.exists() and path not in old):
+                raise ValueError(f"倍率目标含符号链接或未登记的同名文件 {relative}")
+            old.pop(path,None)
+            records[key] = dict(path=relative.as_posix(),width=w,height=h,bytes=len(raw),source=variant["source"])
+            if not path.is_file() or path.stat().st_size != len(raw) or path.read_bytes() != raw:
+                changes[path] = raw
+                changed = True
+        meta.update(scale=base,scales=records)
+        density_records(meta,primary)
+    for obsolete in old:
+        if obsolete.exists():
+            changes[obsolete] = None
+        changed = True
+    return changed
+
+
 def image_changes(root, catalog, images, project_id, project_changed, indexed, seen, changes):
     # Standalone SVG-only installations do not need the image parser.
     if __package__:
-        from .images import IMAGE_CATEGORIES, MAX_IMAGE_BYTES, image_dimensions
+        from .images import IMAGE_CATEGORIES
     else:
-        from images import IMAGE_CATEGORIES, MAX_IMAGE_BYTES, image_dimensions
+        from images import IMAGE_CATEGORIES
 
     categories = {c["id"] for c in IMAGE_CATEGORIES} & {
         c["id"] for c in catalog.setdefault("imageCategories", IMAGE_CATEGORIES)}
@@ -308,12 +418,8 @@ def image_changes(root, catalog, images, project_id, project_changed, indexed, s
         label, tags = item.get("label",local), item.get("tags",[])
         if not isinstance(label, str) or not label.strip() or not isinstance(tags, list) or not all(isinstance(t,str) for t in tags):
             raise ValueError(f"图片名称或标签无效 {name}")
-        payload = item.get("data")
-        if not isinstance(payload,str) or len(payload) > 4*((MAX_IMAGE_BYTES+2)//3):
-            raise ValueError(f"图片缺失或超过 16 MB {name}")
         try:
-            data = base64.b64decode(payload, validate=True)
-            w,h = image_dimensions(data, fmt)
+            data,w,h = decode_image(item.get("data"),fmt)
         except (ValueError,binascii.Error) as error:
             raise ValueError(f"{name} · 图片数据无效 {error}") from error
         relative = Path("images",cat,name+"."+fmt)
@@ -345,13 +451,18 @@ def image_changes(root, catalog, images, project_id, project_changed, indexed, s
         if different:
             changes[dest] = data
         vector_changed = update_image_svg(root, relative, item, existing, different, meta, changes)
+        density_changed = update_densities(root, relative, item, existing, meta,
+                                           different or vector_changed, changes)
         if previous_path and previous_path != dest and previous_path.exists():
             changes[previous_path] = None
         if not existing:
             catalog.setdefault("images",[]).append(meta)
-        if project_changed or different or vector_changed or not existing or any(existing.get(k) != v for k,v in meta.items()):
+        if project_changed or different or vector_changed or density_changed or not existing or any(existing.get(k) != v for k,v in meta.items()):
             count += 1
         if existing:
+            if "scales" not in meta:
+                existing.pop("scales",None)
+                existing.pop("scale",None)
             existing.update(meta)
     return count
 

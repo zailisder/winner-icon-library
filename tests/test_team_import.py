@@ -146,6 +146,7 @@ class TeamImportTest(unittest.TestCase):
         result = self.run_import("--sync", "--base", self.start)
         self.assertEqual((result["iconCount"], result["imageCount"], result["changed"]), (1,1,2))
         self.assertEqual(result["imageCategoryCounts"], {"backgrounds":1})
+        self.assertEqual(result["densitySources"], {"upscaled":2})
         data["nodes"] = [dict(id="3:6", label="缺省图", file="bg.png")]
         data["projectId"] = "common"
         data.pop("project")
@@ -160,6 +161,11 @@ class TeamImportTest(unittest.TestCase):
         self.assertEqual([row.get("project","common") for row in catalog["images"]], ["buy", "common"])
         for entry in catalog["images"]:
             self.assertEqual((consumer / entry["path"]).read_bytes(), png)
+            self.assertEqual(entry["scale"], 1)
+            self.assertEqual(set(entry["scales"]), {"1","2","4"})
+            for scale, variant in entry["scales"].items():
+                self.assertEqual((variant["width"],variant["height"]), (3*int(scale),2*int(scale)))
+                self.assertEqual((consumer/variant["path"]).stat().st_size,variant["bytes"])
         self.assertEqual((consumer / "index.html").read_bytes(), Path(second["preview"]).read_bytes())
         self.assertEqual(self.git("status", "--porcelain", cwd=consumer), "")
 

@@ -50,7 +50,8 @@ class ImageImports(unittest.TestCase):
                 blob = base64.b64decode(SAMPLES[fmt])
                 self.assertEqual(row["bytes"],len(blob))
                 self.assertEqual((self.root/row["path"]).read_bytes(),blob)
-                self.assertEqual(len(list((self.root/"images/banners").iterdir())),1)
+                self.assertEqual(set(row["scales"]),{"1","2","4"})
+                self.assertEqual(len(list((self.root/"images/banners").iterdir())),3)
                 self.assertEqual(ingest(self.package,self.root),0)
 
     def test_common_images_only(self):

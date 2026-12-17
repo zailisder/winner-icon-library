@@ -293,6 +293,7 @@ function releaseVideo(video){
   video.load();
 }
 function choose(icon,open=false){
+  closeDownloads();
   if($('#large').open)$('#large').close();
   releaseVideo($('#large video'));
   releaseVideo($('#preview-video'));
@@ -383,7 +384,10 @@ function update(){
     $('#dimensions').textContent=file.width+' × '+file.height+' px';
     $('#image-type').textContent=file.format.toUpperCase();
     $('#image-bytes').textContent=file.bytes>=1048576?(file.bytes/1048576).toFixed(2)+' MB':Math.max(.1,file.bytes/1024).toFixed(1)+' KB';
-    $('#image-download').lastChild.textContent=selected.svgPath?'下载 '+file.format.toUpperCase():file.format==='mp4'?'下载原视频':'下载原图';
+    const canChoose=hasSizes(file);
+    if(canChoose)$('#image-download').setAttribute('aria-expanded',String(!$('#image-scales').hidden));
+    else $('#image-download').removeAttribute('aria-expanded');
+    $('#image-download').lastChild.textContent=canChoose?'下载图片':selected.svgPath?'下载 '+file.format.toUpperCase():file.format==='mp4'?'下载原视频':'下载原图';
     pressed('#formats button','format',state.format);
     pressed('.backdrops button','bg',state.bg);
     $('#preview').classList.toggle('night',state.bg==='dark');
@@ -448,6 +452,7 @@ $('#original').onchange=e=>{state.original=e.target.checked;update();};
 $('#reset').onclick=()=>{Object.assign(state,initial);state.bg=selected.previewOnDark?'dark':'light';update();};
 $$('[data-bg]').forEach(b=>b.onclick=()=>{state.bg=b.dataset.bg;update();});
 $$('[data-image-format]').forEach(b=>b.onclick=()=>{
+  closeDownloads();
   imageFormat=b.dataset.imageFormat;
   update();
 });
@@ -481,6 +486,7 @@ $('#next').onclick=()=>{state.page++;draw();};
 $('#page').onchange=e=>{state.page=Number(e.target.value);draw();};
 function openPanel(id){closePanels();$('#'+id).classList.add('open');$('#shade').hidden=false;}
 function closePanels(){
+  closeDownloads();
   if($('#inspector').classList.contains('open'))releaseVideo($('#preview-video'));
   $$('#sidebar,#inspector').forEach(el=>el.classList.remove('open'));
   $('#shade').hidden=true;
@@ -509,10 +515,14 @@ if(catalog.repository){
   const gitUrl=catalog.repository+'.git';
   $('#repo pre').textContent='git clone '+gitUrl;
   $('#copy-repository').onclick=()=>copy(gitUrl);
-  $('#copy-setup').onclick=()=>copy('请拉取 '+gitUrl+' 并阅读 AGENTS.md。在本对话中，我后续只发 Figma 链接时，请按仓库技能分别扫描图标与图片，按用途导出分类，保留 GIF 动图和带视频轨的 MP4 原件，重建两套项目导航。仅将允许公开的素材同步到 GitHub，若无写权限则生成本地预览和交接包。');
+  $('#copy-setup').onclick=()=>copy('请拉取 '+gitUrl+' 并阅读 AGENTS.md。在本对话中，我后续只发 Figma 链接时，请按仓库技能分别扫描图标与图片，按用途导出分类，保留静态图片原件以及 1×、2×、4× 版本，注明原图放大，保留 GIF 动图和带视频轨的 MP4 原件，重建两套项目导航。仅将允许公开的素材同步到 GitHub，若无写权限则生成本地预览和交接包。');
 }
 document.addEventListener('keydown',e=>{
   if($('dialog[open]'))return;
+  if(e.key==='Escape'&&!$('#image-scales').hidden){
+    closeDownloads(true);
+    return;
+  }
   if(e.key==='Escape')closePanels();
   if(e.key==='Enter'&&['size','hex','page'].includes(e.target.id))e.target.blur();
   if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!/INPUT|SELECT/.test(e.target.tagName)){
@@ -534,12 +544,51 @@ function download(blob,name){
   const a=el('a');a.href=URL.createObjectURL(blob);a.download=name;
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
+function hasSizes(file){
+  return ['png','jpg','webp'].includes(file.format)&&file.scales&&raw[2];
+}
+function closeDownloads(focus=false){
+  const menu=$('#image-scales'),trigger=$('#image-download');
+  if(menu.hidden)return;
+  menu.hidden=true;
+  trigger.setAttribute('aria-expanded','false');
+  if(focus)trigger.focus({preventScroll:true});
+}
+function saveImage(path,url){
+  const link=el('a');link.href=url;link.download=path.split('/').pop();
+  document.body.append(link);link.click();link.remove();
+}
 $('#image-download').onclick=()=>{
   if(!images||!raw)return;
   const file=imageFile(selected,imageFormat==='svg');
-  const link=el('a');link.href=raw[file.format==='svg'?1:0];link.download=selected.name+'.'+file.format;
-  document.body.append(link);link.click();link.remove();
+  if(!hasSizes(file))return saveImage(file.path,raw[file.format==='svg'?1:0]);
+  const menu=$('#image-scales');
+  if(!menu.hidden)return closeDownloads();
+  const labels={original:'原件',figma:'设计稿导出',svg:'矢量导出',downsampled:'原图缩小',upscaled:'原图放大'};
+  menu.replaceChildren();
+  for(const n of [1,2,4]){
+    const row=file.scales[n],choice=el('button');
+    choice.dataset.imageScale=n;
+    choice.append(el('strong','',n+'×'),el('span','',row.width+' × '+row.height+' px'),el('small','',labels[row.source]));
+    choice.onclick=()=>{
+      closeDownloads(true);
+      saveImage(row.path,n===file.scale?raw[0]:raw[2][n]);
+    };
+    menu.append(choice);
+  }
+  menu.hidden=false;
+  const rect=$('#image-download').getBoundingClientRect();
+  const panel=$('#inspector').getBoundingClientRect();
+  const above=rect.top-panel.top,below=panel.bottom-rect.bottom;
+  menu.classList.toggle('above',below<menu.offsetHeight+10&&above>below);
+  $('#image-download').setAttribute('aria-expanded','true');
+  menu.querySelector('button').focus({preventScroll:true});
 };
+for(const type of ['pointerdown','focusin']){
+  document.addEventListener(type,e=>{
+    if(!$('#image-actions').contains(e.target))closeDownloads();
+  });
+}
 $('#svg').onclick=()=>download(new Blob([currentSvg()],{type:'image/svg+xml;charset=utf-8'}),selected.name+'.svg');
 $('#png').onclick=async()=>{
   const name=selected.name, size=state.size, image=new Image();

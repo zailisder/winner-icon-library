@@ -57,7 +57,8 @@ class ImageSvgTests(unittest.TestCase):
         manifest = load(dist/'catalog.js')
         item, = manifest['images']
         self.assertEqual({k:item[k] for k in expected},expected)
-        (primary, vector), = load(dist/manifest['packs'][item['pack']])
+        (primary, vector, variants), = load(dist/manifest['packs'][item['pack']])
+        self.assertEqual(set(variants), {"2","4"})
         self.assertEqual(primary,'data:image/png;base64,'+base64.b64encode(png()).decode())
         self.assertEqual(vector,'data:image/svg+xml;base64,'+base64.b64encode(SVG.encode()).decode())
         with ZipFile(dist/'winner-icons.zip') as archive:

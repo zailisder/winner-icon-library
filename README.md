@@ -69,6 +69,12 @@ const svg = require('node:fs').readFileSync(chat.path, 'utf8')
 
 从 Git 读取时，`path` 指向 PNG，`svgPath` 指向配套的 SVG。读取离线 HTML 时，`await lib.image('empty-no-data')` 返回 PNG，`await lib.image('empty-no-data', {format: 'svg'})` 返回 SVG。查找配套矢量之前可先检查该条目是否包含 `svgPath`。
 
+**静态图片倍率**　点击「下载图片」后再选 1×、2× 或 4×，每档会标出像素尺寸和来源。预览和复制代码保持原件。PNG、JPG、WebP 的三个倍率共用一张卡片，入库时优先从同一设计节点导出，其次从配套 SVG 渲染或直接缩放原件。放大位图不会增加细节。
+
+在 Git 工作副本中运行 `node tools/icons.cjs --kind image --project 通用 --query 背景 --scale 2`，或调用 `lib.list({kind:'image', projects:['common'], query:'背景', scale:2})`，即可取得 2× 文件的路径、像素尺寸、字节数和来源。`source: 'upscaled'` 表示该文件由较低分辨率放大生成。
+
+读取离线 HTML 时，`await lib.image(name, {scale:2})` 返回 2× 文件的媒体地址。省略 `scale` 即取原件，原件本身也可能是 2× 或 4×。SVG、图标、GIF 和 MP4 沿用上面的读取方式，无需指定倍率。
+
 ### 拉取与离线浏览
 
 ```sh
@@ -149,7 +155,12 @@ python3 -m http.server 4860 --bind 127.0.0.1 --directory dist
 
 ## 维护与测试
 
+已有完整三档时，入库和构建可直接使用标准库。单张静态图需要自动生成其余倍率时，由导入助手在虚拟环境中安装以下依赖。需要处理单张原图的监听程序也应使用该环境。开发者浏览和下载无需安装。
+
 ```sh
+python3 -m venv .winner-venv
+. .winner-venv/bin/activate
+python3 -m pip install -r tools/requirements-images.txt
 python3 -m unittest discover -s tests -v
 node --test tests/*.test.mjs
 ```

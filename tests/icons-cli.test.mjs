@@ -29,6 +29,11 @@ test('image CLI uses the selected library and supports both common group labels'
   cpSync(cli,script);
   cpSync(fileURLToPath(new URL('../winner-icons.js',import.meta.url)),join(tmp,'winner-icons.js'));
   const picture={name:'hero',category:'banner',label:'封面',path:'images/banner/hero.jpg',format:'jpg',width:20,height:10,bytes:60};
+  picture.scale=1;
+  picture.scales=Object.fromEntries([1,2,4].map(n=>[n,{
+    width:picture.width*n,height:picture.height*n,bytes:picture.bytes*n,
+    source:n===1?'original':'figma',path:n===1?picture.path:'images/banner/hero@'+n+'x.jpg'
+  }]));
   writeFileSync(join(tmp,'catalog.json'),JSON.stringify({
     categories:[],icons:[],imageCategories:[{id:'banner',label:'横幅'}],images:[picture]
   }));
@@ -36,6 +41,12 @@ test('image CLI uses the selected library and supports both common group labels'
   for(const alias of ['通用','通用图片','common']){
     const [hit]=query('--kind','image','--project',alias,'--category','横幅','--query','封面');
     assert.equal(hit.path,picture.path);
+  }
+  const [retina]=query('--kind','image','--project','通用','--query','封面','--scale','2');
+  assert.deepEqual([retina.path,retina.width,retina.height,retina.bytes,retina.source],
+    ['images/banner/hero@2x.jpg',40,20,120,'figma']);
+  for(const n of ['3','02','2x']) {
+    assert.throws(()=>execFileSync(process.execPath,[script,'--kind','image','--scale',n],{stdio:'pipe'}));
   }
   const [root]=query('--kind','image');
   assert.equal(root.label,'通用图片');

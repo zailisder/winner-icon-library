@@ -246,3 +246,102 @@ test('original SVG with multiline XML declaration and trailing comments is prese
   const api=await setup().fromHTML(block('catalog',{...mixed,images:[entry]})+block('pack-1',[[imageData,url]]));
   assert.equal(await api.image('bell',{format:'svg'}),url);
 });
+
+const scalePngs = {
+  "1": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAADCAIAAAA2iEnWAAAAC0lEQVR4nGNgwAIAABUAAapll8QAAAAASUVORK5CYII=",
+  "2": "iVBORw0KGgoAAAANSUhEUgAAAAMAAAAFCAIAAAAPE8H1AAAADElEQVR4nGNgIBUAAAAyAAFBPJwWAAAAAElFTkSuQmCC",
+  "4": "iVBORw0KGgoAAAANSUhEUgAAAAUAAAAJCAIAAAB1z3HJAAAADElEQVR4nGNgGFwAAACQAAEce216AAAAAElFTkSuQmCC"
+};
+const pngUrl = n => 'data:image/png;base64,' + scalePngs[n];
+const pngBytes = n => Buffer.from(scalePngs[n],'base64').length;
+const scaledPhoto = {...pairedPhoto,width:3,height:5,bytes:pngBytes(2),scale:2,scales:{
+  1:{path:'images/photos/bell@1x.png',width:2,height:3,bytes:pngBytes(1),source:'downsampled'},
+  2:{path:photo.path,width:3,height:5,bytes:pngBytes(2),source:'original'},
+  4:{path:'images/photos/bell@4x.png',width:5,height:9,bytes:pngBytes(4),source:'svg'}
+}};
+const scaleURLs = {'1':pngUrl(1),'4':pngUrl(4)};
+const scaledHTML = (urls=scaleURLs) => block('catalog',{...mixed,images:[scaledPhoto,mixed.images[1]]})+
+  block('pack-1',[[pngUrl(2),vectorUrl,urls]])+block('pack-2',[[imageData,null]]);
+
+test('selects actual 1x/2x/4x files and retains the 2x original and vector',async () => {
+  const api=await setup().fromHTML(scaledHTML());
+  assert.equal(await api.image('bell'),pngUrl(2));
+  assert.equal(await api.image('bell',{format:'svg'}),vectorUrl);
+  for(const scale of [1,2,4]) {
+    assert.equal(await api.image('bell',{scale}),pngUrl(scale));
+    const [hit]=api.list({kind:'image',projects:['common'],query:'封面',scale});
+    assert.deepEqual([hit.scale,hit.path,hit.width,hit.height,hit.bytes,hit.source],
+      [scale,...['path','width','height','bytes','source'].map(k=>scaledPhoto.scales[scale][k])]);
+    assert.equal(api.navigation({kind:'image',projects:['common'],scale})[0].count,1);
+  }
+  assert.equal(api.list({kind:'image'}).length,2);
+  assert.equal(await api.image('erp--bell'),imageData);
+  await assert.rejects(api.image('bell',{scale:1,format:'svg'}));
+  for(const scale of [0,3,'2',null]) {
+    assert.throws(()=>api.list({kind:'image',scale}));
+    await assert.rejects(api.image('bell',{scale}));
+  }
+  assert.throws(()=>api.list({kind:'icon',scale:1}));
+});
+
+test('rejects incomplete, misnamed, inconsistent and incorrectly sized scale metadata',()=>{
+  const sdk=setup();
+  const rejects=row=>assert.throws(()=>sdk.fromCatalog({...mixed,images:[row]}));
+  const replace=(scale,changes)=>({...scaledPhoto,scales:{
+    ...scaledPhoto.scales,[scale]:{...scaledPhoto.scales[scale],...changes}
+  }});
+  for(const row of [
+    {...photo,scale:1},{...photo,scales:{}},{...scaledPhoto,scale:'2'},
+    {...scaledPhoto,scales:{1:scaledPhoto.scales[1],2:scaledPhoto.scales[2]}},
+    {...scaledPhoto,scales:{...scaledPhoto.scales,8:scaledPhoto.scales[4]}},
+    {...scaledPhoto,format:'gif',path:'images/photos/bell.gif'},
+    replace(2,{path:'images/photos/bell@2x.png'}),replace(2,{width:4}),replace(2,{bytes:12345}),
+    replace(1,{path:'../bell@1x.png'}),replace(4,{path:'images/photos/bell@2x.png'}),
+    replace(4,{width:4}),replace(1,{height:0}),replace(1,{width:0.5}),replace(1,{bytes:0}),
+    replace(4,{source:'unknown'}),replace(4,{source:'original'}),replace(2,{source:'upscaled'})
+  ]) rejects(row);
+});
+
+test('rejects invalid scale packs and checks variant size and MIME',async()=>{
+  for(const urls of [null,{}, {'1':pngUrl(1)}, {...scaleURLs,2:pngUrl(2)},
+    {...scaleURLs,1:vectorUrl}, {...scaleURLs,1:pngUrl(1)+'AAAA'}]) {
+    const api=await setup().fromHTML(scaledHTML(urls));
+    await assert.rejects(api.image('bell',{scale:1}));
+  }
+});
+
+test('JPEG and WebP scales use the primary format and file naming for every source density',async () => {
+  for(const [format,mime,main,header] of [
+    ['jpg','image/jpeg',4,'ffd8ffe00000000000000000'],
+    ['webp','image/webp',1,'524946460400000057454250']
+  ]) {
+    const path='images/photos/bell.'+format;
+    const rows={},urls={};
+    let original;
+    for(const n of [1,2,4]) {
+      const bytes=Buffer.concat([Buffer.from(header,'hex'),Buffer.alloc(n)]);
+      const url='data:'+mime+';base64,'+bytes.toString('base64');
+      rows[n]={width:10*n,height:7*n,bytes:bytes.length,
+        path:n===main?path:'images/photos/bell@'+n+'x.'+format,source:n===main?'original':'figma'};
+      if(n===main) original=url;
+      else urls[n]=url;
+    }
+    const image={...photo,...rows[main],format,scale:main,scales:rows,pack:1};
+    const html=block('catalog',{...mixed,images:[image]})+block('pack-1',[[original,null,urls]]);
+    const api=await setup().fromHTML(html);
+    assert.equal(await api.image('bell'),original);
+    for(const n of [1,2,4]) assert.equal(await api.image('bell',{scale:n}),n===main?original:urls[n]);
+  }
+});
+
+test('an explicit scale excludes legacy original-only images, GIF and MP4',async()=>{
+  for(const format of ['png','gif','mp4']){
+    const file={...photo,format,pack:1,path:'images/photos/bell.'+format};
+    const lib=await setup().fromHTML(block('catalog',{...mixed,images:[file]}));
+    assert.equal(lib.list({kind:'image'}).length,1);
+    for(const scale of [1,2,4]){
+      assert.equal(lib.list({kind:'image',scale}).length,0);
+      await assert.rejects(lib.image('bell',{scale}));
+    }
+  }
+});

@@ -143,6 +143,43 @@ def design_link(data):
     return link, match, key
 
 
+def extra_file(folder, name, fmt):
+    if not isinstance(name, str):
+        raise ValueError("倍率文件需要相对路径")
+    relative = Path(name)
+    file = folder/relative
+    suffix = file.suffix.lower()
+    if (relative.is_absolute() or ".." in relative.parts or not file.is_file()
+            or any((folder/p).is_symlink() for p in [relative, *relative.parents])
+            or not file.resolve().is_relative_to(folder.resolve())
+            or (RASTER_FORMATS.get(suffix) or suffix.lstrip(".")) != fmt
+            or not 0 < file.stat().st_size <= (2_000_000 if fmt == "svg" else 16_000_000)):
+        raise ValueError("请提供同一批次内、格式匹配且未超限的普通文件")
+    return file.read_bytes()
+
+
+def add_image_sources(item, node, folder):
+    fmt = item["format"]
+    if "svgFile" in node:
+        if fmt != "png":
+            raise ValueError("配套 SVG 需要 PNG 主文件")
+        item["svg"] = extra_file(folder, node["svgFile"], "svg").decode("utf-8")
+    match = re.search(r"@([124])x(?:-\d+)?$", Path(node["file"]).stem, re.I)
+    base = node.get("scale", int(match[1]) if match else 1)
+    if type(base) is not int or base not in (1, 2, 4):
+        raise ValueError("原件倍率须为整数 1、2 或 4")
+    if match or "scale" in node or "scaleFiles" in node:
+        item["scale"] = base
+    if "scaleFiles" in node:
+        files = node["scaleFiles"]
+        if not isinstance(files, dict) or set(files) != {"1","2","4"}-{str(base)}:
+            raise ValueError("请为原件指定另外两份倍率图片")
+        item["scales"] = {key: dict(source="figma",
+                            data=base64.b64encode(extra_file(folder, name, fmt)).decode("ascii"))
+                          for key, name in sorted(files.items())}
+    return len(item.get("svg","").encode()) + sum(len(v["data"]) for v in item.get("scales",{}).values())
+
+
 def prepare(data, folder, catalog):
     link, match, key = design_link(data)
     auto_id = "figma-" + digest(key, 14)
@@ -194,6 +231,8 @@ def prepare(data, folder, catalog):
         fmt = RASTER_FORMATS.get(suffix)
         if relative.is_absolute() or ".." in relative.parts or not (fmt or suffix == ".svg"):
             raise ValueError("请提供批次目录内的 SVG、PNG、JPG、WebP、GIF 或 MP4 相对路径")
+        if fmt not in ("png","jpg","webp") and any(k in node for k in ("scale","scaleFiles","svgFile")):
+            raise ValueError("仅 PNG、JPG 与 WebP 图片支持倍率")
         if project_id == "common" and not fmt:
             raise ValueError("显式通用项目只接受纯图片包")
         if (not file.is_file() or not file.resolve().is_relative_to(folder.resolve()) or
@@ -223,6 +262,10 @@ def prepare(data, folder, catalog):
         item = dict(name=local, label=label, category=category, tags=list(dict.fromkeys(["Figma"]+tags)))
         if fmt:
             item.update(format=fmt, data=base64.b64encode(file.read_bytes()).decode("ascii"))
+            if fmt in ("png","jpg","webp"):
+                content_bytes += add_image_sources(item, node, folder)
+                if content_bytes > 64_000_000:
+                    raise ValueError("请将批次分组到每包 64 MB 以内")
             if "previewOnDark" in node:
                 item["previewOnDark"] = node["previewOnDark"]
             images.append(item)
@@ -255,6 +298,20 @@ def main():
     key = design_link(data)[2]
     audit = audit_images(data, source.parent, catalog, package, repo,
                          lambda node: "fig-" + digest(key + "/" + node, 18))
+    # Include all three files in the reviewed payload, even when only one export was supplied.
+    density_sources = Counter()
+    if package.get("images") and (repo/"tools/densities.py").is_file():
+        sys.path.insert(0, str(repo/"tools"))
+        from densities import ensure_scales
+        total = 0
+        for item in package["images"]:
+            ensure_scales(item)
+            total += len(item["data"])
+            for variant in item.get("scales",{}).values():
+                density_sources[variant["source"]] += 1
+                total += len(variant["data"])
+            if total > 64_000_000:
+                raise ValueError("请将批次分组到每包 64 MB 以内")
     payload=(json.dumps(package,ensure_ascii=False,separators=(",",":"))+"\n").encode()
     if len(payload)>64_000_000:
         raise ValueError("请将批次分组到每包 64 MB 以内")
@@ -271,7 +328,7 @@ def main():
     icon_count, image_count = len(package["icons"]), len(package.get("images", []))
     print(json.dumps(dict(project=package["project"], count=icon_count+image_count,
                           iconCount=icon_count, imageCount=image_count, categoryCounts=dict(sorted(counts.items())),
-                          imageAudit=audit, imageCategoryCounts=dict(sorted(image_counts.items())), file=str(target/filename)), ensure_ascii=False))
+                          densitySources=dict(density_sources), imageAudit=audit, imageCategoryCounts=dict(sorted(image_counts.items())), file=str(target/filename)), ensure_ascii=False))
 
 
 if __name__=="__main__":

@@ -218673,7 +218673,31 @@
       "width": 1574,
       "height": 206,
       "bytes": 22696,
-      "path": "images/logos/winner-logo-horizontal.png"
+      "path": "images/logos/winner-logo-horizontal.png",
+      "scale": 1,
+      "scales": {
+        "1": {
+          "path": "images/logos/winner-logo-horizontal.png",
+          "width": 1574,
+          "height": 206,
+          "bytes": 22696,
+          "source": "original"
+        },
+        "2": {
+          "path": "images/logos/winner-logo-horizontal@2x.png",
+          "width": 3148,
+          "height": 412,
+          "bytes": 217834,
+          "source": "upscaled"
+        },
+        "4": {
+          "path": "images/logos/winner-logo-horizontal@4x.png",
+          "width": 6296,
+          "height": 824,
+          "bytes": 662421,
+          "source": "upscaled"
+        }
+      }
     },
     {
       "name": "winner-logo-stacked",
@@ -218694,7 +218718,31 @@
       "width": 141,
       "height": 54,
       "bytes": 3798,
-      "path": "images/logos/winner-logo-stacked.png"
+      "path": "images/logos/winner-logo-stacked.png",
+      "scale": 1,
+      "scales": {
+        "1": {
+          "path": "images/logos/winner-logo-stacked.png",
+          "width": 141,
+          "height": 54,
+          "bytes": 3798,
+          "source": "original"
+        },
+        "2": {
+          "path": "images/logos/winner-logo-stacked@2x.png",
+          "width": 282,
+          "height": 108,
+          "bytes": 33107,
+          "source": "upscaled"
+        },
+        "4": {
+          "path": "images/logos/winner-logo-stacked@4x.png",
+          "width": 564,
+          "height": 216,
+          "bytes": 101549,
+          "source": "upscaled"
+        }
+      }
     },
     {
       "name": "winner-app-icon",
@@ -218715,7 +218763,31 @@
       "width": 239,
       "height": 239,
       "bytes": 4627,
-      "path": "images/logos/winner-app-icon.png"
+      "path": "images/logos/winner-app-icon.png",
+      "scale": 1,
+      "scales": {
+        "1": {
+          "path": "images/logos/winner-app-icon.png",
+          "width": 239,
+          "height": 239,
+          "bytes": 4627,
+          "source": "original"
+        },
+        "2": {
+          "path": "images/logos/winner-app-icon@2x.png",
+          "width": 478,
+          "height": 478,
+          "bytes": 38312,
+          "source": "upscaled"
+        },
+        "4": {
+          "path": "images/logos/winner-app-icon@4x.png",
+          "width": 956,
+          "height": 956,
+          "bytes": 111102,
+          "source": "upscaled"
+        }
+      }
     },
     {
       "name": "purcotton-logo-horizontal-outline",
@@ -218736,7 +218808,31 @@
       "width": 1552,
       "height": 227,
       "bytes": 24803,
-      "path": "images/logos/purcotton-logo-horizontal-outline.png"
+      "path": "images/logos/purcotton-logo-horizontal-outline.png",
+      "scale": 1,
+      "scales": {
+        "1": {
+          "path": "images/logos/purcotton-logo-horizontal-outline.png",
+          "width": 1552,
+          "height": 227,
+          "bytes": 24803,
+          "source": "original"
+        },
+        "2": {
+          "path": "images/logos/purcotton-logo-horizontal-outline@2x.png",
+          "width": 3104,
+          "height": 454,
+          "bytes": 252257,
+          "source": "upscaled"
+        },
+        "4": {
+          "path": "images/logos/purcotton-logo-horizontal-outline@4x.png",
+          "width": 6208,
+          "height": 908,
+          "bytes": 799269,
+          "source": "upscaled"
+        }
+      }
     },
     {
       "name": "purcotton-logo-horizontal-filled",
@@ -218758,7 +218854,31 @@
       "width": 1555,
       "height": 191,
       "bytes": 26442,
-      "path": "images/logos/purcotton-logo-horizontal-filled.png"
+      "path": "images/logos/purcotton-logo-horizontal-filled.png",
+      "scale": 1,
+      "scales": {
+        "1": {
+          "path": "images/logos/purcotton-logo-horizontal-filled.png",
+          "width": 1555,
+          "height": 191,
+          "bytes": 26442,
+          "source": "original"
+        },
+        "2": {
+          "path": "images/logos/purcotton-logo-horizontal-filled@2x.png",
+          "width": 3110,
+          "height": 382,
+          "bytes": 271606,
+          "source": "upscaled"
+        },
+        "4": {
+          "path": "images/logos/purcotton-logo-horizontal-filled@4x.png",
+          "width": 6220,
+          "height": 764,
+          "bytes": 860275,
+          "source": "upscaled"
+        }
+      }
     },
     {
       "name": "purcotton-logo-stacked-outline",
@@ -218779,7 +218899,31 @@
       "width": 250,
       "height": 110,
       "bytes": 6613,
-      "path": "images/logos/purcotton-logo-stacked-outline.png"
+      "path": "images/logos/purcotton-logo-stacked-outline.png",
+      "scale": 1,
+      "scales": {
+        "1": {
+          "path": "images/logos/purcotton-logo-stacked-outline.png",
+          "width": 250,
+          "height": 110,
+          "bytes": 6613,
+          "source": "original"
+        },
+        "2": {
+          "path": "images/logos/purcotton-logo-stacked-outline@2x.png",
+          "width": 500,
+          "height": 220,
+          "bytes": 64286,
+          "source": "upscaled"
+        },
+        "4": {
+          "path": "images/logos/purcotton-logo-stacked-outline@4x.png",
+          "width": 1000,
+          "height": 440,
+          "bytes": 197756,
+          "source": "upscaled"
+        }
+      }
     },
     {
       "name": "purcotton-logo-stacked-filled",
@@ -218801,7 +218945,31 @@
       "width": 272,
       "height": 119,
       "bytes": 8502,
-      "path": "images/logos/purcotton-logo-stacked-filled.png"
+      "path": "images/logos/purcotton-logo-stacked-filled.png",
+      "scale": 1,
+      "scales": {
+        "1": {
+          "path": "images/logos/purcotton-logo-stacked-filled.png",
+          "width": 272,
+          "height": 119,
+          "bytes": 8502,
+          "source": "original"
+        },
+        "2": {
+          "path": "images/logos/purcotton-logo-stacked-filled@2x.png",
+          "width": 544,
+          "height": 238,
+          "bytes": 77509,
+          "source": "upscaled"
+        },
+        "4": {
+          "path": "images/logos/purcotton-logo-stacked-filled@4x.png",
+          "width": 1088,
+          "height": 476,
+          "bytes": 232101,
+          "source": "upscaled"
+        }
+      }
     },
     {
       "name": "purcotton-symbol",
@@ -218823,7 +218991,31 @@
       "width": 232,
       "height": 191,
       "bytes": 8008,
-      "path": "images/logos/purcotton-symbol.png"
+      "path": "images/logos/purcotton-symbol.png",
+      "scale": 1,
+      "scales": {
+        "1": {
+          "path": "images/logos/purcotton-symbol.png",
+          "width": 232,
+          "height": 191,
+          "bytes": 8008,
+          "source": "original"
+        },
+        "2": {
+          "path": "images/logos/purcotton-symbol@2x.png",
+          "width": 464,
+          "height": 382,
+          "bytes": 86514,
+          "source": "upscaled"
+        },
+        "4": {
+          "path": "images/logos/purcotton-symbol@4x.png",
+          "width": 928,
+          "height": 764,
+          "bytes": 269298,
+          "source": "upscaled"
+        }
+      }
     },
     {
       "name": "purcotton-app-icon",
@@ -218845,7 +219037,31 @@
       "width": 239,
       "height": 239,
       "bytes": 7523,
-      "path": "images/logos/purcotton-app-icon.png"
+      "path": "images/logos/purcotton-app-icon.png",
+      "scale": 1,
+      "scales": {
+        "1": {
+          "path": "images/logos/purcotton-app-icon.png",
+          "width": 239,
+          "height": 239,
+          "bytes": 7523,
+          "source": "original"
+        },
+        "2": {
+          "path": "images/logos/purcotton-app-icon@2x.png",
+          "width": 478,
+          "height": 478,
+          "bytes": 66991,
+          "source": "upscaled"
+        },
+        "4": {
+          "path": "images/logos/purcotton-app-icon@4x.png",
+          "width": 956,
+          "height": 956,
+          "bytes": 190292,
+          "source": "upscaled"
+        }
+      }
     },
     {
       "name": "winner-purcotton-lockup",
@@ -218869,7 +219085,31 @@
       "width": 410,
       "height": 80,
       "bytes": 20518,
-      "path": "images/logos/winner-purcotton-lockup.png"
+      "path": "images/logos/winner-purcotton-lockup.png",
+      "scale": 1,
+      "scales": {
+        "1": {
+          "path": "images/logos/winner-purcotton-lockup.png",
+          "width": 410,
+          "height": 80,
+          "bytes": 20518,
+          "source": "original"
+        },
+        "2": {
+          "path": "images/logos/winner-purcotton-lockup@2x.png",
+          "width": 820,
+          "height": 160,
+          "bytes": 101942,
+          "source": "upscaled"
+        },
+        "4": {
+          "path": "images/logos/winner-purcotton-lockup@4x.png",
+          "width": 1640,
+          "height": 320,
+          "bytes": 306402,
+          "source": "upscaled"
+        }
+      }
     },
     {
       "name": "empty-no-search-results",
@@ -218893,7 +219133,31 @@
       "svgPath": "images/empty-states/empty-no-search-results.svg",
       "svgBytes": 13464,
       "svgWidth": 240,
-      "svgHeight": 190
+      "svgHeight": 190,
+      "scale": 2,
+      "scales": {
+        "2": {
+          "path": "images/empty-states/empty-no-search-results.png",
+          "width": 480,
+          "height": 380,
+          "bytes": 89628,
+          "source": "original"
+        },
+        "1": {
+          "path": "images/empty-states/empty-no-search-results@1x.png",
+          "width": 240,
+          "height": 190,
+          "bytes": 22897,
+          "source": "svg"
+        },
+        "4": {
+          "path": "images/empty-states/empty-no-search-results@4x.png",
+          "width": 960,
+          "height": 760,
+          "bytes": 145862,
+          "source": "svg"
+        }
+      }
     },
     {
       "name": "empty-no-favorites",
@@ -218918,7 +219182,31 @@
       "svgPath": "images/empty-states/empty-no-favorites.svg",
       "svgBytes": 8472,
       "svgWidth": 240,
-      "svgHeight": 190
+      "svgHeight": 190,
+      "scale": 2,
+      "scales": {
+        "2": {
+          "path": "images/empty-states/empty-no-favorites.png",
+          "width": 480,
+          "height": 380,
+          "bytes": 90769,
+          "source": "original"
+        },
+        "1": {
+          "path": "images/empty-states/empty-no-favorites@1x.png",
+          "width": 240,
+          "height": 190,
+          "bytes": 23757,
+          "source": "svg"
+        },
+        "4": {
+          "path": "images/empty-states/empty-no-favorites@4x.png",
+          "width": 960,
+          "height": 760,
+          "bytes": 155206,
+          "source": "svg"
+        }
+      }
     },
     {
       "name": "empty-no-data",
@@ -218942,7 +219230,31 @@
       "svgPath": "images/empty-states/empty-no-data.svg",
       "svgBytes": 11956,
       "svgWidth": 240,
-      "svgHeight": 190
+      "svgHeight": 190,
+      "scale": 2,
+      "scales": {
+        "2": {
+          "path": "images/empty-states/empty-no-data.png",
+          "width": 480,
+          "height": 380,
+          "bytes": 91550,
+          "source": "original"
+        },
+        "1": {
+          "path": "images/empty-states/empty-no-data@1x.png",
+          "width": 240,
+          "height": 190,
+          "bytes": 22828,
+          "source": "svg"
+        },
+        "4": {
+          "path": "images/empty-states/empty-no-data@4x.png",
+          "width": 960,
+          "height": 760,
+          "bytes": 137492,
+          "source": "svg"
+        }
+      }
     },
     {
       "name": "empty-no-permission",
@@ -218967,7 +219279,31 @@
       "svgPath": "images/empty-states/empty-no-permission.svg",
       "svgBytes": 10192,
       "svgWidth": 240,
-      "svgHeight": 190
+      "svgHeight": 190,
+      "scale": 2,
+      "scales": {
+        "2": {
+          "path": "images/empty-states/empty-no-permission.png",
+          "width": 480,
+          "height": 380,
+          "bytes": 85472,
+          "source": "original"
+        },
+        "1": {
+          "path": "images/empty-states/empty-no-permission@1x.png",
+          "width": 240,
+          "height": 190,
+          "bytes": 22870,
+          "source": "svg"
+        },
+        "4": {
+          "path": "images/empty-states/empty-no-permission@4x.png",
+          "width": 960,
+          "height": 760,
+          "bytes": 137264,
+          "source": "svg"
+        }
+      }
     },
     {
       "name": "empty-no-messages",
@@ -218991,7 +219327,31 @@
       "svgPath": "images/empty-states/empty-no-messages.svg",
       "svgBytes": 10260,
       "svgWidth": 240,
-      "svgHeight": 190
+      "svgHeight": 190,
+      "scale": 2,
+      "scales": {
+        "2": {
+          "path": "images/empty-states/empty-no-messages.png",
+          "width": 480,
+          "height": 380,
+          "bytes": 89083,
+          "source": "original"
+        },
+        "1": {
+          "path": "images/empty-states/empty-no-messages@1x.png",
+          "width": 240,
+          "height": 190,
+          "bytes": 22094,
+          "source": "svg"
+        },
+        "4": {
+          "path": "images/empty-states/empty-no-messages@4x.png",
+          "width": 960,
+          "height": 760,
+          "bytes": 146636,
+          "source": "svg"
+        }
+      }
     },
     {
       "name": "empty-no-orders",
@@ -219015,7 +219375,31 @@
       "svgPath": "images/empty-states/empty-no-orders.svg",
       "svgBytes": 20879,
       "svgWidth": 240,
-      "svgHeight": 190
+      "svgHeight": 190,
+      "scale": 2,
+      "scales": {
+        "2": {
+          "path": "images/empty-states/empty-no-orders.png",
+          "width": 480,
+          "height": 380,
+          "bytes": 93145,
+          "source": "original"
+        },
+        "1": {
+          "path": "images/empty-states/empty-no-orders@1x.png",
+          "width": 240,
+          "height": 190,
+          "bytes": 25446,
+          "source": "svg"
+        },
+        "4": {
+          "path": "images/empty-states/empty-no-orders@4x.png",
+          "width": 960,
+          "height": 760,
+          "bytes": 167756,
+          "source": "svg"
+        }
+      }
     },
     {
       "name": "empty-unpublished-document",
@@ -219040,7 +219424,31 @@
       "svgPath": "images/empty-states/empty-unpublished-document.svg",
       "svgBytes": 8273,
       "svgWidth": 240,
-      "svgHeight": 190
+      "svgHeight": 190,
+      "scale": 2,
+      "scales": {
+        "2": {
+          "path": "images/empty-states/empty-unpublished-document.png",
+          "width": 480,
+          "height": 380,
+          "bytes": 93220,
+          "source": "original"
+        },
+        "1": {
+          "path": "images/empty-states/empty-unpublished-document@1x.png",
+          "width": 240,
+          "height": 190,
+          "bytes": 21828,
+          "source": "svg"
+        },
+        "4": {
+          "path": "images/empty-states/empty-unpublished-document@4x.png",
+          "width": 960,
+          "height": 760,
+          "bytes": 131372,
+          "source": "svg"
+        }
+      }
     },
     {
       "name": "empty-network-offline",
@@ -219067,7 +219475,31 @@
       "svgPath": "images/empty-states/empty-network-offline.svg",
       "svgBytes": 8980,
       "svgWidth": 240,
-      "svgHeight": 190
+      "svgHeight": 190,
+      "scale": 2,
+      "scales": {
+        "2": {
+          "path": "images/empty-states/empty-network-offline.png",
+          "width": 480,
+          "height": 380,
+          "bytes": 95550,
+          "source": "original"
+        },
+        "1": {
+          "path": "images/empty-states/empty-network-offline@1x.png",
+          "width": 240,
+          "height": 190,
+          "bytes": 22985,
+          "source": "svg"
+        },
+        "4": {
+          "path": "images/empty-states/empty-network-offline@4x.png",
+          "width": 960,
+          "height": 760,
+          "bytes": 137450,
+          "source": "svg"
+        }
+      }
     },
     {
       "name": "empty-unpublished-rocket",
@@ -219092,7 +219524,31 @@
       "svgPath": "images/empty-states/empty-unpublished-rocket.svg",
       "svgBytes": 9107,
       "svgWidth": 240,
-      "svgHeight": 190
+      "svgHeight": 190,
+      "scale": 2,
+      "scales": {
+        "2": {
+          "path": "images/empty-states/empty-unpublished-rocket.png",
+          "width": 480,
+          "height": 380,
+          "bytes": 92788,
+          "source": "original"
+        },
+        "1": {
+          "path": "images/empty-states/empty-unpublished-rocket@1x.png",
+          "width": 240,
+          "height": 190,
+          "bytes": 23243,
+          "source": "svg"
+        },
+        "4": {
+          "path": "images/empty-states/empty-unpublished-rocket@4x.png",
+          "width": 960,
+          "height": 760,
+          "bytes": 145500,
+          "source": "svg"
+        }
+      }
     },
     {
       "name": "empty-unpublished-page",
@@ -219118,7 +219574,31 @@
       "svgPath": "images/empty-states/empty-unpublished-page.svg",
       "svgBytes": 9255,
       "svgWidth": 240,
-      "svgHeight": 190
+      "svgHeight": 190,
+      "scale": 2,
+      "scales": {
+        "2": {
+          "path": "images/empty-states/empty-unpublished-page.png",
+          "width": 480,
+          "height": 380,
+          "bytes": 90624,
+          "source": "original"
+        },
+        "1": {
+          "path": "images/empty-states/empty-unpublished-page@1x.png",
+          "width": 240,
+          "height": 190,
+          "bytes": 21522,
+          "source": "svg"
+        },
+        "4": {
+          "path": "images/empty-states/empty-unpublished-page@4x.png",
+          "width": 960,
+          "height": 760,
+          "bytes": 131916,
+          "source": "svg"
+        }
+      }
     },
     {
       "name": "empty-system-error",
@@ -219143,7 +219623,31 @@
       "svgPath": "images/empty-states/empty-system-error.svg",
       "svgBytes": 10017,
       "svgWidth": 240,
-      "svgHeight": 190
+      "svgHeight": 190,
+      "scale": 2,
+      "scales": {
+        "2": {
+          "path": "images/empty-states/empty-system-error.png",
+          "width": 480,
+          "height": 380,
+          "bytes": 84019,
+          "source": "original"
+        },
+        "1": {
+          "path": "images/empty-states/empty-system-error@1x.png",
+          "width": 240,
+          "height": 190,
+          "bytes": 19872,
+          "source": "svg"
+        },
+        "4": {
+          "path": "images/empty-states/empty-system-error@4x.png",
+          "width": 960,
+          "height": 760,
+          "bytes": 123244,
+          "source": "svg"
+        }
+      }
     },
     {
       "name": "empty-state-landscape",
@@ -219167,7 +219671,31 @@
       "svgPath": "images/backgrounds/empty-state-landscape.svg",
       "svgBytes": 5294,
       "svgWidth": 240,
-      "svgHeight": 190
+      "svgHeight": 190,
+      "scale": 2,
+      "scales": {
+        "2": {
+          "path": "images/backgrounds/empty-state-landscape.png",
+          "width": 480,
+          "height": 380,
+          "bytes": 76784,
+          "source": "original"
+        },
+        "1": {
+          "path": "images/backgrounds/empty-state-landscape@1x.png",
+          "width": 240,
+          "height": 190,
+          "bytes": 16316,
+          "source": "svg"
+        },
+        "4": {
+          "path": "images/backgrounds/empty-state-landscape@4x.png",
+          "width": 960,
+          "height": 760,
+          "bytes": 103136,
+          "source": "svg"
+        }
+      }
     },
     {
       "name": "figma-a4980dc640a96e--fig-38a9004aa14c9b99ba",
@@ -219182,7 +219710,31 @@
       "height": 32,
       "bytes": 2018,
       "path": "images/other/figma-a4980dc640a96e--fig-38a9004aa14c9b99ba.png",
-      "project": "figma-a4980dc640a96e"
+      "project": "figma-a4980dc640a96e",
+      "scale": 1,
+      "scales": {
+        "1": {
+          "path": "images/other/figma-a4980dc640a96e--fig-38a9004aa14c9b99ba.png",
+          "width": 32,
+          "height": 32,
+          "bytes": 2018,
+          "source": "original"
+        },
+        "2": {
+          "path": "images/other/figma-a4980dc640a96e--fig-38a9004aa14c9b99ba@2x.png",
+          "width": 64,
+          "height": 64,
+          "bytes": 5731,
+          "source": "upscaled"
+        },
+        "4": {
+          "path": "images/other/figma-a4980dc640a96e--fig-38a9004aa14c9b99ba@4x.png",
+          "width": 128,
+          "height": 128,
+          "bytes": 15078,
+          "source": "upscaled"
+        }
+      }
     }
   ],
   "projects": [

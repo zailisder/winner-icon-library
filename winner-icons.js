@@ -78,6 +78,36 @@
   const safeName = value => typeof value === 'string' && /^[\p{L}\p{N}_-]+$/u.test(value);
   const positive = value => Number.isSafeInteger(value) && value > 0;
 
+  const scales = [1, 2, 4];
+  const scaleSources = new Set(['original','figma','svg','downsampled','upscaled']);
+  const staticFormats = new Set(['png','jpg','webp']);
+
+  function hasScaleKeys(rows, expected) {
+    return rows !== null && typeof rows === 'object' && !Array.isArray(rows) &&
+      Object.keys(rows).length === expected.length && expected.every(n => Object.hasOwn(rows,n));
+  }
+  function validateScaleMetadata(image) {
+    if (!Object.hasOwn(image,'scale') && !Object.hasOwn(image,'scales')) return;
+    if (!staticFormats.has(image.format) || !scales.includes(image.scale) || !hasScaleKeys(image.scales,scales)) {
+      throw Error('静态图片的倍率清单有误。');
+    }
+    for (const n of scales) {
+      const row = image.scales[n], original = n === image.scale;
+      const file = original ? image.path : 'images/'+image.category+'/'+image.name+'@'+n+'x.'+image.format;
+      if (!row || row.path !== file || ![row.width,row.height,row.bytes].every(positive) ||
+          !scaleSources.has(row.source) || original !== (row.source === 'original')) {
+        throw Error('图片倍率文件或来源有误。');
+      }
+      if (original && (row.width !== image.width || row.height !== image.height || row.bytes !== image.bytes)) {
+        throw Error('图片的原件倍率与主文件不一致。');
+      }
+      // Compare in scaled pixel units to allow Figma's outward pixel rounding.
+      if (['width','height'].some(k => Math.abs(image[k]*n - row[k]*image.scale) >= Math.max(n,image.scale))) {
+        throw Error('图片倍率尺寸与原件画布不符。');
+      }
+    }
+  }
+
   function collection(projectRows, categoryRows, items, kind) {
     if (!Array.isArray(categoryRows) || !Array.isArray(items)) throw Error('素材清单格式有误。');
     const pictures = kind === 'image';
@@ -96,6 +126,7 @@
         const path = 'images/'+icon.category+'/'+icon.name+'.'+icon.format;
         if (!rasterTypes.has(icon.format) || icon.path !== path ||
             ![icon.width,icon.height,icon.bytes].every(positive)) throw Error('图片文件信息有误。');
+        validateScaleMetadata(icon);
         if (['svgPath','svgBytes','svgWidth','svgHeight'].some(k => Object.hasOwn(icon,k))) {
           if (icon.format !== 'png' || icon.svgPath !== path.slice(0,-4)+'.svg' ||
               !positive(icon.svgBytes) || ![icon.svgWidth,icon.svgHeight].every(n => Number.isFinite(n) && n > 0)) {
@@ -115,13 +146,15 @@
       return entry;
     });
 
-    function list({projects:ids, category, query = ''} = {}) {
+    function list({projects:ids, category, query = '', scale} = {}) {
+      if (scale !== undefined && (!pictures || !scales.includes(scale))) throw TypeError('静态图片的 scale 必须为 1、2 或 4。');
       if (ids !== undefined && !Array.isArray(ids)) throw TypeError('projects 需要项目编号数组。');
       const selected = ids === undefined ? null : new Set(ids);
       const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
       return copy(entries.filter(({icon, text}) =>
         (!selected || selected.has(icon.project)) && (!category || category === icon.category) &&
-        words.every(word => text.includes(word))).map(({icon}) => icon));
+        (scale === undefined || icon.scales) && words.every(word => text.includes(word)))
+        .map(({icon}) => scale === undefined ? icon : {...icon,...icon.scales[scale],scale}));
     }
 
     function navigation(options) {
@@ -212,17 +245,26 @@
       return render((options.original && pair[1]) || pair[0], entry.icon, options);
     }
 
-    async function image(name, {format} = {}) {
+    async function image(name, {format,scale} = {}) {
       const found = images.byName.get(name);
       if (!found) throw Error('找不到图片：' + name);
       const meta = found.icon;
       if (format === undefined) format = meta.format;
       const vector = format === 'svg' && !!meta.svgPath;
       if (!vector && format !== meta.format) throw Error('该图片没有所选格式。');
-      const bytes = vector ? meta.svgBytes : meta.bytes;
+      if (scale !== undefined && (vector || !scales.includes(scale) || !meta.scales)) {
+        throw Error('该图片没有所选倍率，SVG 不接受倍率参数。');
+      }
+      const bytes = vector ? meta.svgBytes : scale === undefined ? meta.bytes : meta.scales[scale].bytes;
       const mime = vector ? 'image/svg+xml' : rasterTypes.get(format);
       const pack = await loadPack(meta.pack);
-      const data = pack?.[0]?.[vector ? 1 : 0];
+      const pair = pack?.[0];
+      if (!Array.isArray(pair)) throw Error('图片包数据有误。');
+      let data = pair[vector ? 1 : 0];
+      if (scale !== undefined) {
+        if (!hasScaleKeys(pair[2],scales.filter(n => n !== meta.scale))) throw Error('图片倍率包不完整或包含多余的倍率。');
+        if (scale !== meta.scale) data = pair[2][scale];
+      }
       const prefix = 'data:'+mime+';base64,';
       if (typeof data !== 'string' || !data.startsWith(prefix)) throw Error('图片数据格式不匹配。');
       const raw = data.slice(prefix.length);
