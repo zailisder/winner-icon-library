@@ -1,6 +1,6 @@
 ---
 name: winner-icon-use
-description: Use for developer integration when given the Winner icon library Git URL (github.com/zailisder/winner-icon-library), or when asked to find, render, or reuse Winner SVG icons, project images or mobile backgrounds, common and project menus, or categories. 开发接入、只给 Git 地址、查图标、读项目导航、取图片素材。Do not import from Figma or push to the icon repository.
+description: Use for developer integration when given the Winner icon library Git URL (github.com/zailisder/winner-icon-library), or when asked to find, render, or reuse Winner SVG icons, project images, animated GIFs, MP4 videos or mobile backgrounds, common and project menus, or categories. 开发接入、只给 Git 地址、查图标、读项目导航、取图片素材。Do not import from Figma or push to the icon repository.
 ---
 
 # 开发端使用 Winner Icons
@@ -12,5 +12,5 @@ description: Use for developer integration when given the Winner icon library Gi
 
    图片使用 `node tools/icons.cjs --kind image` 查导航，使用 `node tools/icons.cjs --kind image --project 项目名 --query 背景` 检索。读取 images 中的 path 原图路径、width、height、format，分类由 imageCategories 定义。两种素材共用同一项目 ID。
 3. 优先匹配当前项目及对应语义、线性或面性风格，再看「通用图标」或「通用图片」。精确匹配 name、label，其次看 tags 并核对实际图形。找不到时如实说明，不编造名称、路径或系统。按任务只取所需资源，保留 NOTICE.txt 中适用的授权信息。
-4. 按业务项目既有框架和资源规范接入。个别图标可将返回的 path 所指 SVG 复制至目标静态目录并引用，避免引用临时目录。需要按系统自动读取导航时，使用仓库的 `winner-icons.js` 与清单。Node 可用 `const lib = require('./winner-icons.js').fromCatalog(require('./catalog.json'))`，通过 `lib.navigation()` 获取非空层级，`lib.list({projects:['common'], query:'对话'})` 取得路径。保留与清单相匹配的 SVG 文件，按资源根目录拼接路径。仅需离线 HTML 时用 `await WinnerIcons.open('./winner-icons/index.html')` 读取同源静态文件，调用 `lib.mount(element, name)` 或 `lib.svg(name)`。图片用 `lib.navigation({kind:"image"})` 获取项目分类，每个分类的 images 包含原图路径。用 `lib.list({kind:"image",projects:[项目ID,"common"]})` 获取匹配的图片。读取离线 HTML 后也可用 `await lib.image(name)` 直接给 img.src 赋值。详细示例见 `examples/use-icons.html`。
+4. 按业务项目既有框架和资源规范接入。个别图标可将返回的 path 所指 SVG 复制至目标静态目录并引用，避免引用临时目录。需要按系统自动读取导航时，使用仓库的 `winner-icons.js` 与清单。Node 可用 `const lib = require('./winner-icons.js').fromCatalog(require('./catalog.json'))`，通过 `lib.navigation()` 获取非空层级，`lib.list({projects:['common'], query:'对话'})` 取得路径。保留与清单相匹配的 SVG 文件，按资源根目录拼接路径。仅需离线 HTML 时用 `await WinnerIcons.open('./winner-icons/index.html')` 读取同源静态文件，调用 `lib.mount(element, name)` 或 `lib.svg(name)`。图片用 `lib.navigation({kind:"image"})` 获取项目分类，每个分类的 images 包含原图路径。用 `lib.list({kind:"image",projects:[项目ID,"common"]})` 获取匹配的图片。GIF 与 MP4 也在「图片」下，按用途归类。使用目录中的原文件，保留动画和视频轨。读取离线 HTML 后，用 `await lib.image(name)` 取得媒体地址，静态图和 GIF 赋给 `img.src`，MP4 赋给带 `controls` 的 `video.src`。验证 GIF 能播放、MP4 能加载视频画面。详细示例见 `examples/use-icons.html`。
 5. 核实每个路径存在，运行目标项目已有的构建或页面检查，确认渲染结果、尺寸、主题和无障碍文本。交付采用的系统、图标名称和实际业务引用位置。下次按同样流程拉取更新。不要启动设计端监听、写入图标库或发布站点。

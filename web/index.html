@@ -55,6 +55,7 @@
       <div id="meta"></div>
       <div id="preview">
         <button id="enlarge" aria-label="放大查看"><img alt=""></button>
+        <video id="preview-video" controls playsinline preload="metadata" aria-label="视频预览" hidden></video>
         <div class="backdrops"><button data-bg="light" aria-label="浅色预览"></button><button data-bg="dark" aria-label="深色预览"></button></div>
         <button class="square" id="zoom" data-icon="expand" aria-label="放大预览"></button>
       </div>
@@ -104,7 +105,7 @@
     <p>解压图标包，将所需的文件夹放入项目静态资源目录。下方示例使用「沟通交流」里的对话图标。</p>
     <pre>&lt;img src="./icons/communication/chat.svg" width="24" height="24" alt="对话"&gt;</pre>
     <h3>引用项目图片</h3>
-    <p>在「图片」中选择素材，复制文件路径、HTML 或 CSS。调用 lib.navigation({ kind: "image" }) 读取图片目录，调用 await lib.image(name) 从离线页面获取原图。</p>
+    <p>在「图片」中选择素材，可复制 HTML 和文件路径。GIF 支持动画，MP4 使用视频播放器。调用 lib.navigation({ kind: "image" }) 读取图片目录，调用 await lib.image(name) 从离线页面获取原图。</p>
     <h3>批量引用多个系统的图标</h3>
     <p>从仓库拉取最新版本，在应用的同源静态目录中放入 winner-icons/index.html 和 winner-icons/winner-icons.js。可同时读取「通用图标」与所选项目，也可以嵌入整页图标库。</p>
     <a class="btn" id="download-web" href="winner-web.zip" download><i data-icon="download"></i>下载 HTML 和引用脚本</a>
@@ -119,7 +120,7 @@
     <h2>从设计稿导入</h2>
     <div class="ai-guide">
       <h3>把 Figma 链接发给设计助手</h3>
-      <p>AI 分别导出 SVG 图标和背景、插画等图片，按项目重建两套导航。有写权限时会同步到 GitHub。</p>
+      <p>AI 分别盘点 SVG 图标和图片。背景、插画、GIF 动图和 MP4 视频按用途归类，动态素材保留可播放的原件。有写权限时会同步到 GitHub。</p>
       <button id="copy-setup" class="btn primary"><i data-icon="copy"></i>复制首次接入指令</button>
     </div>
     <p>首次使用时，把指令发给已连接 Figma 的 AI 助手。之后在同一导入对话里只需发送设计链接。</p>
@@ -132,6 +133,6 @@
     </details>
   </section>
 </dialog>
-<dialog id="large"><form method="dialog"><button class="square" data-icon="close" aria-label="关闭预览"></button></form><img alt="放大预览"></dialog>
+<dialog id="large"><form method="dialog"><button class="square" data-icon="close" aria-label="关闭预览"></button></form><img alt="放大预览"><video controls playsinline preload="metadata" aria-label="放大视频预览" hidden></video></dialog>
 <div id="toast" role="status" hidden></div>
 </body></html>

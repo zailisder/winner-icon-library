@@ -1,6 +1,6 @@
 interface:
   display_name: "Winner 素材入库"
-  short_description: "从 Figma 链接自动导出图标与图片、分类、重建项目导航与离线图标库，并按授权同步到 GitHub"
-  default_prompt: "请用 $winner-icon-sync 把我发的 Figma 链接中的图标和图片按项目分类并同步到 Winner 图标库。"
+  short_description: "从 Figma 链接独立扫描图标、静态图片、GIF 和 MP4，核对每个候选后按授权同步"
+  default_prompt: "请用 $winner-icon-sync 处理我的切图请求。默认独立扫描图标和图片，逐页扫描并核对画面、GIF 动图和有视频轨的 MP4 原件，说明零图片或跳过的原因，按授权同步到 Winner 图标库。"
 policy:
   allow_implicit_invocation: true

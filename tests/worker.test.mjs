@@ -19,3 +19,8 @@ test('viewer cannot write and invalid packages leave the previous version active
  assert.equal((await send('winner-web.zip')).headers.get('Content-Type'),'application/zip')
  assert.equal((await send('winner-icons.zip')).headers.get('Content-Type'),'application/zip')
 })
+
+test('private gallery permits local video playback without allowing remote media',async()=>{
+  const csp=(await send('')).headers.get('Content-Security-Policy')
+  assert.match(csp,/media-src 'self' data: blob:;/)
+})

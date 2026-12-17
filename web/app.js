@@ -85,10 +85,10 @@ function buildNavigation(){
     if(!inScope(icon))return;
     groups.get(icon.project).add(icon.category);
     icon.text=[icon.name,icon.label,projectMap.get(icon.project).label,...(icon.tags||[]),c.label,c.english,
-      icon.format,icon.name.includes('chat')?'聊天 消息 对话':''].join(' ').toLowerCase();
+      icon.format,({gif:'动图 动画 animated gif',mp4:'视频 影片 video movie'})[icon.format],icon.name.includes('chat')?'聊天 消息 对话':''].join(' ').toLowerCase();
   });
   $('#source').replaceChildren();
-  const options=images?{all:'全部格式',png:'PNG',jpg:'JPG',webp:'WebP'}:sources;
+  const options=images?{all:'全部格式',png:'PNG',jpg:'JPG',webp:'WebP',gif:'GIF',mp4:'MP4'}:sources;
   for(const [id,name] of Object.entries(options)){
     if(id==='all'||icons.some(i=>inScope(i)&&(images?i.format:i.collection)===id))$('#source').add(new Option(name,id));
   }
@@ -194,6 +194,14 @@ function paint(svg,color,icon,size,weight){
   });
 }
 function tileArt(tile,icon,pair){
+  if(images&&icon.format==='mp4'){
+    const video=el('video');
+    video.muted=true;video.playsInline=true;video.preload='auto';
+    video.setAttribute('aria-hidden','true');
+    video.src=pair[0]+'#t=0.001';
+    tile.firstElementChild.replaceChildren(video);
+    return;
+  }
   const image=el('img');image.alt='';
   const dark=icon.previewOnDark||document.documentElement.classList.contains('dark');
   const color=dark?'#F4F6F9':initial.color;
@@ -253,6 +261,7 @@ function draw(){
   $('#empty p').textContent=images?'发送 Figma 链接后，背景贴图、插画等素材会按项目显示在这里。':'可以切回图片，或从「通用图标」中选择合适的图标。';
   $('#empty i').innerHTML=glyph(unfilled?'photography-video':'search');
   $('#clear-all').hidden=unfilled;
+  $$('#tiles video').forEach(releaseVideo);
   $('#tiles').replaceChildren();
   for(const icon of slice){
     const b=el('button','tile');b.dataset.name=icon.name;b.title=icon.label+' · '+icon.name;
@@ -265,7 +274,18 @@ function draw(){
   choose(slice.includes(selected)?selected:slice[0]);
   $('main').scrollTop=0;
 }
+function releaseVideo(video){
+  if(!video.hasAttribute('src'))return;
+  video.pause();
+  video.removeAttribute('src');
+  video.load();
+}
 function choose(icon,open=false){
+  if($('#large').open)$('#large').close();
+  releaseVideo($('#large video'));
+  releaseVideo($('#preview-video'));
+  $('#preview-video').hidden=true;
+  $('#enlarge').hidden=false;
   const changed=icon!==selected;
   selected=icon;raw='';
   $('#details').hidden=!icon;$('#no-selection').hidden=!!icon;
@@ -285,6 +305,12 @@ function choose(icon,open=false){
   if(images){
     $('#meta').textContent=[projectMap.get(icon.project).label,categoryMap.get(icon.category).label].join('  ·  ');
     $('#dimensions').textContent=icon.width+' × '+icon.height+' px';
+    const video=icon.format==='mp4';
+    $('[data-format="css"]').hidden=video;
+    if(video&&state.format==='css')state.format='html';
+    $('#enlarge').hidden=video;
+    $('#preview-video').hidden=!video;
+    $('#image-download').lastChild.textContent=video?'下载原视频':'下载原图';
     $('#image-type').textContent=icon.format.toUpperCase();
     $('#image-bytes').textContent=icon.bytes>=1048576?(icon.bytes/1048576).toFixed(2)+' MB':Math.max(.1,icon.bytes/1024).toFixed(1)+' KB';
   }
@@ -310,8 +336,19 @@ function code(){
   if(images){
     const path=selected.path;
     if(state.format==='css')return 'background-image: url("./'+path+'");';
-    if(state.format==='html')return '<img src="./'+path+'" width="'+selected.width+'" height="'+selected.height+'" alt="'+selected.label.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')+'">';
-    if(state.format==='js')return 'const lib = await WinnerIcons.open("./winner-icons/index.html");\nconst src = await lib.image('+JSON.stringify(selected.name)+');';
+    const video=selected.format==='mp4';
+    const label=selected.label.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
+    if(state.format==='html'){
+      const attr='src="./'+path+'" width="'+selected.width+'" height="'+selected.height+'"';
+      return video?'<video '+attr+' controls playsinline aria-label="'+label+'"></video>':
+        '<img '+attr+' alt="'+label+'">';
+    }
+    if(state.format==='js'){
+      const media=video?'video':'img';
+      const settings=video?'media.controls = true;\nmedia.playsInline = true;\nmedia.setAttribute("aria-label", '+JSON.stringify(selected.label)+');':
+        'media.alt = '+JSON.stringify(selected.label)+';';
+      return 'const lib = await WinnerIcons.open("./winner-icons/index.html");\nconst media = document.createElement("'+media+'");\n'+settings+'\nmedia.src = await lib.image('+JSON.stringify(selected.name)+');\ndocument.body.append(media);';
+    }
     return path;
   }
   const svg=currentSvg();
@@ -332,9 +369,14 @@ function update(){
     pressed('.backdrops button','bg',state.bg);
     $('#preview').classList.toggle('night',state.bg==='dark');
     $('#large').classList.toggle('night',state.bg==='dark');
-    const sample=$('#enlarge img');
-    sample.removeAttribute('style');sample.src=raw[0];
-    $('#enlarge').title='查看原图';
+    if(selected.format==='mp4'){
+      const video=$('#preview-video');
+      if(!video.hasAttribute('src')&&(!matchMedia('(max-width:1040px)').matches||$('#inspector').classList.contains('open')))video.src=raw[0];
+    }else{
+      const sample=$('#enlarge img');
+      sample.removeAttribute('style');sample.src=raw[0];
+      $('#enlarge').title='查看原图';
+    }
     $('#code pre').textContent=code();
     return;
   }
@@ -387,7 +429,22 @@ $('#original').onchange=e=>{state.original=e.target.checked;update();};
 $('#reset').onclick=()=>{Object.assign(state,initial);state.bg=selected.previewOnDark?'dark':'light';update();};
 $$('[data-bg]').forEach(b=>b.onclick=()=>{state.bg=b.dataset.bg;update();});
 $$('[data-format]').forEach(b=>b.onclick=()=>{state.format=b.dataset.format;update();});
-$('#enlarge').onclick=$('#zoom').onclick=()=>{if(raw){$('#large img').src=$('#enlarge img').src;$('#large').showModal();}};
+$('#enlarge').onclick=$('#zoom').onclick=()=>{
+  if(!raw)return;
+  const isVideo=images&&selected.format==='mp4';
+  const video=$('#large video'),image=$('#large img');
+  video.hidden=!isVideo;image.hidden=isVideo;
+  if(isVideo){
+    $('#preview-video').pause();
+    video.src=raw[0];
+  }else image.src=$('#enlarge img').src;
+  $('#large').showModal();
+};
+$('#large').addEventListener('close',()=>{
+  if($('#large').open)return;
+  releaseVideo($('#large video'));
+  $('#large img').removeAttribute('src');
+});
 $('#query').oninput=e=>{state.query=e.target.value;filter();};
 $('#source').onchange=e=>{state.source=e.target.value;state.style='all';filter();};
 $$('[data-style]').forEach(b=>b.onclick=()=>{state.style=b.dataset.style;filter();});
@@ -400,11 +457,24 @@ $('#prev').onclick=()=>{state.page--;draw();};
 $('#next').onclick=()=>{state.page++;draw();};
 $('#page').onchange=e=>{state.page=Number(e.target.value);draw();};
 function openPanel(id){closePanels();$('#'+id).classList.add('open');$('#shade').hidden=false;}
-function closePanels(){$$('#sidebar,#inspector').forEach(el=>el.classList.remove('open'));$('#shade').hidden=true;}
+function closePanels(){
+  if($('#inspector').classList.contains('open'))releaseVideo($('#preview-video'));
+  $$('#sidebar,#inspector').forEach(el=>el.classList.remove('open'));
+  $('#shade').hidden=true;
+}
 $('#menu').onclick=()=>openPanel('sidebar');
 $('#shade').onclick=$('#dismiss').onclick=closePanels;
-window.addEventListener('resize',()=>{if(innerWidth>1040||innerWidth>820&&$('#sidebar').classList.contains('open'))closePanels();});
+const narrowInspector=matchMedia('(max-width:1040px)');
+narrowInspector.addEventListener('change',()=>{
+  if(narrowInspector.matches&&!$('#inspector').classList.contains('open'))releaseVideo($('#preview-video'));
+  else update();
+});
+window.addEventListener('resize',()=>{
+  if(innerWidth>1040||innerWidth>820&&$('#sidebar').classList.contains('open'))closePanels();
+  if(innerWidth>1040&&images&&selected?.format==='mp4')update();
+});
 function showGuide(importing){
+  $('#preview-video').pause();
   $('#use-guide').hidden=importing;$('#import-guide').hidden=!importing;$('#help').showModal();
 }
 $('#guide').onclick=()=>showGuide(false);
@@ -416,7 +486,7 @@ if(catalog.repository){
   const gitUrl=catalog.repository+'.git';
   $('#repo pre').textContent='git clone '+gitUrl;
   $('#copy-repository').onclick=()=>copy(gitUrl);
-  $('#copy-setup').onclick=()=>copy('请拉取 '+gitUrl+' 并阅读 AGENTS.md。在本对话中，我后续只发 Figma 链接时，请按仓库技能将图标和图片分别导出、分类，重建两套项目导航。仅将允许公开的素材同步到 GitHub，若无写权限则生成本地预览和交接包。');
+  $('#copy-setup').onclick=()=>copy('请拉取 '+gitUrl+' 并阅读 AGENTS.md。在本对话中，我后续只发 Figma 链接时，请按仓库技能分别扫描图标与图片，按用途导出分类，保留 GIF 动图和带视频轨的 MP4 原件，重建两套项目导航。仅将允许公开的素材同步到 GitHub，若无写权限则生成本地预览和交接包。');
 }
 document.addEventListener('keydown',e=>{
   if($('dialog[open]'))return;

@@ -32,7 +32,25 @@
     });
   }
 
-  const rasterTypes = new Map([['png','image/png'], ['jpg','image/jpeg'], ['webp','image/webp']]);
+  const rasterTypes = new Map([['png','image/png'], ['jpg','image/jpeg'], ['webp','image/webp'], ['gif','image/gif'], ['mp4','video/mp4']]);
+  // Most MP4 files begin with ftyp. Honor legal leading boxes without
+  // decoding a full video just to check its container signature.
+  function hasMp4Type(raw, length) {
+    for (let pos=0; pos+8<=length;) {
+      const first=Math.floor(pos/3)*4;
+      const header=atob(raw.slice(first,first+24)).slice(pos%3);
+      if (header.slice(4,8)==='ftyp') return true;
+      const u32=at=>((header.charCodeAt(at)*256+header.charCodeAt(at+1))*256+header.charCodeAt(at+2))*256+header.charCodeAt(at+3);
+      let size=u32(0);
+      if (size===1) {
+        if (header.length<16||u32(8)!==0||u32(12)<16) return false;
+        size=u32(12);
+      }
+      if (size<8) return false;
+      pos+=size;
+    }
+    return false;
+  }
   const safeName = value => typeof value === 'string' && /^[\p{L}\p{N}_-]+$/u.test(value);
   const positive = value => Number.isSafeInteger(value) && value > 0;
 
@@ -58,7 +76,8 @@
         icon.path = 'icons/'+icon.category+'/'+icon.name+'.svg';
         if (icon.hasOriginal) icon.originalPath = 'originals/'+icon.category+'/'+icon.name+'.svg';
       }
-      const text = [icon.name, icon.label, ...(icon.tags || []), category.label, category.english,
+      const text = [icon.name, icon.label, ...(icon.tags || []), category.label, category.english, icon.format,
+                    icon.format === 'mp4' ? '视频 video' : icon.format === 'gif' ? '动图 动画' : '',
                     projectLabels.get(icon.project)].join(' ').toLowerCase();
       const entry = {icon, index, text};
       byName.set(icon.name, entry);
@@ -178,6 +197,8 @@
       const head = atob(raw.slice(0,16));
       const valid = meta.format === 'png' ? head.startsWith('\x89PNG\r\n\x1a\n') :
                     meta.format === 'jpg' ? head.startsWith('\xff\xd8\xff') :
+                    meta.format === 'gif' ? /^GIF8[79]a/.test(head) :
+                    meta.format === 'mp4' ? hasMp4Type(raw,meta.bytes) :
                     head.startsWith('RIFF') && head.slice(8,12) === 'WEBP';
       if (!valid) throw Error('图片文件类型与清单不一致。');
       return data;

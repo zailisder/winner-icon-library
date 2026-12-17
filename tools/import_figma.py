@@ -51,8 +51,9 @@ def main():
                             text=True, encoding="utf-8", check=True)
     report = json.loads(result.stdout.splitlines()[-1])
     package = Path(report["file"])
-    # Bind the reviewed SVG bytes, labels and assignments to this specific Git tree.
-    report["review"] = hashlib.sha256(base.encode("ascii") + package.read_bytes()).hexdigest()
+    # Bind the scan, exclusions, original files and classifications to this specific Git tree.
+    report["review"] = hashlib.sha256((base + report["imageAudit"]["digest"]).encode("ascii")
+                                      + package.read_bytes()).hexdigest()
     if args.sync and args.review != report["review"]:
         parser.error("当前素材包与预览不一致或缺少预览摘要，请重新预检")
     report["changed"] = ingest(package, ROOT, dry_run=True)

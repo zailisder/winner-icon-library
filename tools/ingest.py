@@ -235,7 +235,7 @@ def image_changes(root, catalog, images, project_id, project_changed, indexed, s
         name = local if project_id == "common" else f"{project_id}--{local}"
         if (project_id == "common" and "--" in name) or name in WINDOWS_RESERVED:
             raise ValueError(f"保留图片名 {name}")
-        if not isinstance(cat, str) or cat not in categories or fmt not in ("png", "jpg", "webp"):
+        if not isinstance(cat, str) or cat not in categories or fmt not in ("png", "jpg", "webp", "gif", "mp4"):
             raise ValueError(f"图片分类或格式无效 {name}")
         existing = indexed.get(name)
         if name in seen or (existing and (existing["name"] != name or existing["category"] != cat
@@ -260,7 +260,7 @@ def image_changes(root, catalog, images, project_id, project_changed, indexed, s
         previous_path = None
         if existing:
             old_format = existing.get("format")
-            if old_format not in ("png","jpg","webp"):
+            if old_format not in ("png","jpg","webp","gif","mp4"):
                 raise ValueError(f"现有图片格式无效 {name}")
             old_relative = relative.with_suffix("."+old_format)
             if existing.get("path") != old_relative.as_posix():
@@ -272,6 +272,10 @@ def image_changes(root, catalog, images, project_id, project_changed, indexed, s
             raise ValueError(f"图片目标已存在且未登记 {dest}")
         meta = dict(name=name,label=label.strip(),category=cat,tags=tags,format=fmt,width=w,height=h,
                     bytes=len(data),path=relative.as_posix())
+        if "previewOnDark" in item:
+            if type(item["previewOnDark"]) is not bool:
+                raise ValueError("previewOnDark 必须是布尔值")
+            meta["previewOnDark"] = item["previewOnDark"]
         if project_id != "common":
             meta["project"] = project_id
         different = not dest.exists() or dest.stat().st_size != len(data) or dest.read_bytes() != data

@@ -177,3 +177,15 @@ test('JPEG and WebP packages preserve their raster MIME types',async()=>{
     assert.equal(await api.image('bell'),data);
   }
 });
+
+test('GIF and MP4 preserve original MIME, file paths, and format search',async()=>{
+  for(const [format,mime,header] of [['gif','image/gif','474946383961010001000000'],['mp4','video/mp4','000000186674797069736f6d'],['mp4','video/mp4','0000000866726565000000186674797069736f6d']]) {
+    const bytes=Buffer.from(header,'hex'), url='data:'+mime+';base64,'+bytes.toString('base64');
+    const file={...photo,format,path:'images/photos/bell.'+format,bytes:bytes.length,pack:1};
+    const api=await setup().fromHTML(block('catalog',{...mixed,images:[file]})+block('pack-1',[[url,null]]));
+    assert.equal(api.list({kind:'image',query:format})[0].path,file.path);
+    assert.equal(await api.image('bell'),url);
+    const bad=await setup().fromHTML(block('catalog',{...mixed,images:[file]})+block('pack-1',[[url.replace(mime,'image/png'),null]]));
+    await assert.rejects(bad.image('bell'));
+  }
+});

@@ -10,6 +10,8 @@
 
 ## 用 AI 接入
 
+**团队约定**　「切图标到 Git」包含两次独立盘点。AI 在所选范围查找 SVG 图标，也扫描静态图片、GIF 动图、MP4 视频和需要按图片导出的图形，再与画面核对。例如登录 Logo、吉祥物、透明白字标、棉田背景和棉花装饰，即使图层名都是 Frame，也应逐项判断。完成时报告交付数和跳过依据，图片为零时说明原因。只需要一种素材时，请明确说「只要 SVG」「不切图片」或「只要图片」。
+
 把下面的 Git 地址发给 Codex。仓库中包含两套技能和同一份项目目录。
 
 ```text
@@ -39,7 +41,8 @@ Codex 在受信任的仓库工作区中可以发现这两项技能，无需把�
 
 - 同一系统在图标和图片中使用同一个项目编号，项目菜单分别与「通用图标」和「通用图片」平级。只导入图片也会创建项目。各标签只列出有对应素材的子分类。
 - 图标共用 [catalog.json](catalog.json) 中的 39 类。图片单独分为背景贴图、插画、横幅广告、纹理装饰、摄影图片、空状态、品牌标识、其他图片。优先保持同一节点原有分类，再参考设计分组、通用库同名项、名称和标签。证据不足时 AI 回看图形并重试，不把未知项一律放进「基础操作」。
-- 图片支持静态 PNG、JPG、WebP，单张不超过 16 MB，单边不超过 16,384 像素且总像素不超过 4,000 万。
+- 「图片」沿用用途分类，支持静态 PNG、JPG、WebP、原始 GIF 动图和带视频轨的 MP4。AI 检查 VIDEO 填充、GIF 文件头和名称后缀，保留动态原件。首帧、海报、改名文件和外链均不能代替原件。无法取得或安全公开时说明原因并停止本批上传。
+- 单文件上限 16 MB，单批上限 64 MB。图片单边不超过 16,384 像素且总像素不超过 4,000 万。
 - 同一节点增量更新，不同项目的同名图标相互独立。系统名称、分类、图标路径和计数由目录驱动。每次同步都重建离线页面，不需要设计师编辑导航代码。
 - 多人同时更新时，导入工具检查导出前的提交编号。若主分支已更新，AI 先核对冲突并基于最新版本重建。无变化时不生成新提交。
 
@@ -60,7 +63,7 @@ const svg = require('node:fs').readFileSync(chat.path, 'utf8')
 
 `menu` 中每个项目都有 `categories`，每个分类都有 `icons`。图标的 `path` 相对仓库根目录。可选传 `projects`、`category`、`query` 做筛选。重新拉取后再读清单即可获取最新目录。
 
-图片使用 `node tools/icons.cjs --kind image` 获取导航，添加 `--project 项目名 --query 背景` 即可查找该系统的贴图。SDK 通过 `lib.list({kind:'image', projects:['common', projectId]})` 查询图片，返回 `path`、`width`、`height`、`bytes` 和 `format` 等信息。请用 `lib.projects()` 中的实际 ID 替换 projectId。图片分类的素材数组为 `images`。在离线页面读取模式中，`await lib.image(name)` 可直接赋给 `img.src`。
+图片使用 `node tools/icons.cjs --kind image` 获取导航，添加 `--project 项目名 --query 背景` 即可查找该系统的贴图。SDK 通过 `lib.list({kind:'image', projects:['common', projectId]})` 查询图片，返回 `path`、`width`、`height`、`bytes` 和 `format` 等信息。请用 `lib.projects()` 中的实际 ID 替换 projectId。图片分类的素材数组为 `images`。在离线页面读取模式中，通过 `await lib.image(name)` 取得媒体地址。GIF 和静态图片使用 `img.src`，MP4 使用带播放控件的 `video.src`。
 
 ### 拉取与离线浏览
 

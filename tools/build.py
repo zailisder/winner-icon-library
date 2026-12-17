@@ -50,7 +50,7 @@ def add_images(root, stage, archive, manifest, data, projects):
     else:
         from images import MAX_IMAGE_BYTES, image_dimensions
     names = set()
-    mime_types = {'png':'image/png', 'jpg':'image/jpeg', 'webp':'image/webp'}
+    mime_types = {'png':'image/png', 'jpg':'image/jpeg', 'webp':'image/webp', 'gif':'image/gif', 'mp4':'video/mp4'}
     project_ids = projects | {'common'}
     for item in images:
         name, category, fmt = item['name'], item['category'], item['format']
@@ -77,7 +77,7 @@ def add_images(root, stage, archive, manifest, data, projects):
         add(archive, relative.as_posix(), raw)
         url = 'data:' + mime_types[fmt] + ';base64,' + base64.b64encode(raw).decode('ascii')
         index = write_pack(stage, manifest, [[url, None]])
-        fields = ('name','label','category','tags','format','width','height','bytes','path','project')
+        fields = ('name','label','category','tags','format','width','height','bytes','path','project','previewOnDark')
         manifest['images'].append({**{k:item[k] for k in fields if k in item}, 'pack':index})
 
 

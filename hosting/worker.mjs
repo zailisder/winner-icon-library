@@ -53,7 +53,7 @@ export default {
     const [offset,length,compressed]=files[path]
     const headers={'Content-Type':mime(path),'Cache-Control':'private, no-cache',
       'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',
-      'Content-Security-Policy':"default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'",
+      'Content-Security-Policy':"default-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'",
       'ETag':'"'+version+'"'}
     if(path.endsWith('.zip'))headers['Content-Disposition']='attachment; filename="'+path+'"'
     if(request.headers.get('If-None-Match')===headers.ETag)return new Response(null,{status:304,headers})

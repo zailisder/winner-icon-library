@@ -88,10 +88,12 @@ class ImageImports(unittest.TestCase):
         (self.root/"纸纹.webp").write_bytes(base64.b64decode(SAMPLES["webp"]))
         data = dict(link="https://www.figma.com/design/ExampleFile/Demo",project="示例",
                     nodes=[dict(id="1:1",file="图示.svg",label="搜索",category="general"),
-                           dict(id="1:2",file="横幅.png",label="一",group="素材/横幅广告"),
+                           dict(id="1:2",file="横幅.png",label="一",group="素材/横幅广告",previewOnDark=True),
                            dict(id="1:3",file="风景.jpeg",label="摄影图片"),
                            dict(id="1:4",file="纸纹.webp",label="三",tags=["纹理"])])
         inventory = self.root/"inventory.json"
+        (self.root/"image-scan.json").write_text(json.dumps(dict(scanVersion=2,rootId="1:0", scanned=10,
+            candidates=[dict(id=n["id"],reason="export") for n in data["nodes"][1:]], total=3,nextOffset=None)))
         cmd = [sys.executable,str(SCRIPT),str(inventory),"--repo",str(self.root),"--out",str(self.root/"ready")]
         inventory.write_text(json.dumps(data))
         def run():
@@ -103,6 +105,7 @@ class ImageImports(unittest.TestCase):
         self.assertEqual(summary["imageCategoryCounts"],{"banners":1,"photos":1,"textures":1})
         self.assertEqual(summary["categoryCounts"],{"general":1})
         self.assertEqual(ingest(Path(summary["file"]),self.root),4)
+        self.assertTrue(json.loads(self.catalog.read_text())["images"][0]["previewOnDark"])
         data.update(projectId="common",nodes=data["nodes"][1:])
         inventory.write_text(json.dumps(data))
         common=run()

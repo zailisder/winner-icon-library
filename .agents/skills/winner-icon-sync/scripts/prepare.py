@@ -34,7 +34,7 @@ IMAGE_TERMS = {
     "logos": "品牌标识 品牌商标 标识 商标 徽标 logo wordmark logotype trademark",
     "other": "其他图片 其他 其它 other miscellaneous"
 }
-RASTER_FORMATS = {".png":"png", ".jpg":"jpg", ".jpeg":"jpg", ".webp":"webp"}
+RASTER_FORMATS = {".png":"png", ".jpg":"jpg", ".jpeg":"jpg", ".webp":"webp", ".gif":"gif", ".mp4":"mp4"}
 
 
 class CategoryIndex:
@@ -134,12 +134,17 @@ def project_title(value):
     return title
 
 
-def prepare(data, folder, catalog):
+def design_link(data):
     link = urlsplit(data["link"])
     match = re.match(r"^/(?:design|file)/([a-zA-Z0-9]+)(?:/branch/([a-zA-Z0-9]+))?(?:/|$)",link.path)
     if link.scheme!="https" or link.hostname not in {"figma.com","www.figma.com"} or not match:
         raise ValueError("需要可读的 Figma 设计文件或节点链接")
     key=match.group(2) or match.group(1)
+    return link, match, key
+
+
+def prepare(data, folder, catalog):
+    link, match, key = design_link(data)
     auto_id = "figma-" + digest(key, 14)
     known = catalog.get("projects", [])
     requested_id = data.get("projectId")
@@ -178,16 +183,17 @@ def prepare(data, folder, catalog):
     items=[]
     for node in data["nodes"]:
         node_id=unquote(str(node["id"])).replace("-",":")
-        if not re.fullmatch(r"I?\d+:\d+(?:;I?\d+:\d+)*",node_id) or node_id in seen:
+        entry = (node_id, Path(node["file"]).suffix.lower() in RASTER_FORMATS)
+        if not re.fullmatch(r"I?\d+:\d+(?:;I?\d+:\d+)*",node_id) or entry in seen:
             raise ValueError("节点编号重复或无效 "+node_id)
-        seen.add(node_id)
+        seen.add(entry)
         local="fig-"+digest(key+"/"+node_id,18)
         relative = Path(node["file"])
         file = folder / relative
         suffix = file.suffix.lower()
         fmt = RASTER_FORMATS.get(suffix)
         if relative.is_absolute() or ".." in relative.parts or not (fmt or suffix == ".svg"):
-            raise ValueError("请提供批次目录内的 SVG、PNG、JPG 或 WebP 相对路径")
+            raise ValueError("请提供批次目录内的 SVG、PNG、JPG、WebP、GIF 或 MP4 相对路径")
         if project_id == "common" and not fmt:
             raise ValueError("显式通用项目只接受纯图片包")
         if (not file.is_file() or not file.resolve().is_relative_to(folder.resolve()) or
@@ -217,6 +223,8 @@ def prepare(data, folder, catalog):
         item = dict(name=local, label=label, category=category, tags=list(dict.fromkeys(["Figma"]+tags)))
         if fmt:
             item.update(format=fmt, data=base64.b64encode(file.read_bytes()).decode("ascii"))
+            if "previewOnDark" in node:
+                item["previewOnDark"] = node["previewOnDark"]
             images.append(item)
         else:
             item["svg"] = file.read_text(encoding="utf-8-sig")
@@ -242,7 +250,11 @@ def main():
     source=opts.inventory.resolve()
     data=json.loads(source.read_text(encoding="utf-8"))
     catalog=json.loads((repo/"catalog.json").read_text(encoding="utf-8"))
+    from image_audit import audit_images
     package=prepare(data,source.parent,catalog)
+    key = design_link(data)[2]
+    audit = audit_images(data, source.parent, catalog, package, repo,
+                         lambda node: "fig-" + digest(key + "/" + node, 18))
     payload=(json.dumps(package,ensure_ascii=False,separators=(",",":"))+"\n").encode()
     if len(payload)>64_000_000:
         raise ValueError("请将批次分组到每包 64 MB 以内")
@@ -259,7 +271,7 @@ def main():
     icon_count, image_count = len(package["icons"]), len(package.get("images", []))
     print(json.dumps(dict(project=package["project"], count=icon_count+image_count,
                           iconCount=icon_count, imageCount=image_count, categoryCounts=dict(sorted(counts.items())),
-                          imageCategoryCounts=dict(sorted(image_counts.items())), file=str(target/filename)), ensure_ascii=False))
+                          imageAudit=audit, imageCategoryCounts=dict(sorted(image_counts.items())), file=str(target/filename)), ensure_ascii=False))
 
 
 if __name__=="__main__":

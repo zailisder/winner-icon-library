@@ -91,6 +91,8 @@ class SkillTest(unittest.TestCase):
         self.data["nodes"][1].update(category="general")
         inventory = self.d / "inventory.json"
         inventory.write_text(json.dumps(self.data))
+        (self.d / "image-scan.json").write_text(json.dumps(dict(scanVersion=2,rootId="15:24", scanned=2,
+            candidates=[], total=0, nextOffset=None)))
         result = subprocess.run([sys.executable, helper.__file__, str(inventory), "--repo", str(self.d), "--out", str(self.d/"ready")], capture_output=True, text=True, check=True)
         self.assertEqual(json.loads(result.stdout.splitlines()[-1])["categoryCounts"], {"communication":1,"general":1})
 

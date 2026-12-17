@@ -45,6 +45,13 @@ class TeamImportTest(unittest.TestCase):
             "nodes": [{"id": "3:4", "label": "对话", "group": "沟通交流", "file": self.svg.name}]
         }))
 
+        self.scan = self.temp / "image-scan.json"
+        self.record_scan()
+
+    def record_scan(self, *ids):
+        self.scan.write_text(json.dumps(dict(scanVersion=2,rootId="3:4", scanned=12, total=len(ids), nextOffset=None,
+            candidates=[dict(id=i, reason="export") for i in ids])))
+
     def git(self, *args, cwd=None):
         return subprocess.check_output(["git", *args], cwd=cwd or self.repo, text=True,
                                        env=self.env, stderr=subprocess.PIPE).strip()
@@ -135,6 +142,7 @@ class TeamImportTest(unittest.TestCase):
         data = json.loads(self.inventory.read_text())
         data["nodes"].append(dict(id="3:5", label="首页背景", file="bg.png"))
         self.inventory.write_text(json.dumps(data))
+        self.record_scan("3:5")
         result = self.run_import("--sync", "--base", self.start)
         self.assertEqual((result["iconCount"], result["imageCount"], result["changed"]), (1,1,2))
         self.assertEqual(result["imageCategoryCounts"], {"backgrounds":1})
@@ -142,6 +150,7 @@ class TeamImportTest(unittest.TestCase):
         data["projectId"] = "common"
         data.pop("project")
         self.inventory.write_text(json.dumps(data))
+        self.record_scan("3:6")
         second = self.run_import("--sync", "--base", result["pushed"])
         self.assertEqual(second["changed"], 1)
         subprocess.run([sys.executable, "tools/sync.py"], cwd=consumer,
@@ -153,3 +162,83 @@ class TeamImportTest(unittest.TestCase):
             self.assertEqual((consumer / entry["path"]).read_bytes(), png)
         self.assertEqual((consumer / "index.html").read_bytes(), Path(second["preview"]).read_bytes())
         self.assertEqual(self.git("status", "--porcelain", cwd=consumer), "")
+
+    def test_missing_scan_and_omitted_exports_block_an_svg_only_batch(self):
+        self.scan.unlink()
+        self.assertIn("image-scan.json", self.run_import(ok=False))
+        self.record_scan("3:4", "3:5", "3:6", "3:7", "3:8")
+        log = self.run_import("--sync","--base",self.start,"--review","not-reviewed",ok=False)
+        self.assertIn("图片漏导", log)
+        self.assertIn("3:4", log)
+        self.assertIn("3:8", log)
+        self.assertEqual(self.git("rev-parse","HEAD",cwd=self.remote),self.start)
+        self.assertFalse(list(self.temp.glob("winner-*/*.winner.json")))
+
+    def test_review_binds_the_complete_scope_and_skip_list(self):
+        self.record_scan("3:5")
+        data = json.loads(self.inventory.read_text())
+        data["skippedImages"] = [{"id":"3:5","reason":"private","detail":"个人头像"}]
+        self.inventory.write_text(json.dumps(data))
+        first = self.run_import()
+        self.assertEqual(first["imageAudit"]["skipped"], 1)
+        data["skippedImages"][0]["detail"] = "客户头像"
+        self.inventory.write_text(json.dumps(data))
+        self.assertIn("与预览不一致",self.run_import("--sync","--base",self.start,
+                                               "--review",first["review"],ok=False))
+
+    def test_explicit_icons_only_needs_scope_and_reason(self):
+        self.scan.unlink()
+        data = json.loads(self.inventory.read_text())
+        data["scope"] = "icons-only"
+        self.inventory.write_text(json.dumps(data))
+        self.assertIn("scopeReason", self.run_import(ok=False))
+        data["scopeReason"] = "只要 SVG，不导出图片"
+        self.inventory.write_text(json.dumps(data))
+        self.assertEqual(self.run_import()["imageAudit"]["scope"],"icons-only")
+
+    def test_only_an_actual_small_vector_can_be_covered_by_the_same_svg(self):
+        self.record_scan("3:4")
+        scan = json.loads(self.scan.read_text())
+        node = scan["candidates"][0]
+        node.update(width=16, height=16, iconSizedVector=True)
+        self.scan.write_text(json.dumps(scan))
+        self.assertEqual(self.run_import()["imageAudit"]["coveredBySvg"], 1)
+        for changes in (dict(width=100), dict(id="3:5"), dict(reason="fill")):
+            bad = dict(scan, candidates=[dict(node, **changes)])
+            self.scan.write_text(json.dumps(bad))
+            self.assertIn("图片漏导", self.run_import(ok=False))
+
+    def test_scan_cannot_omit_a_page_or_use_a_different_frame(self):
+        scan = json.loads(self.scan.read_text())
+        for updates in (dict(scanVersion=2,rootId="5:2"), dict(total=8, nextOffset=4), dict(offset=1), dict(scanned=0)):
+            self.scan.write_text(json.dumps(dict(scan, **updates)))
+            self.assertIn("扫描", self.run_import(ok=False))
+
+    def test_same_node_can_deliver_svg_and_png_but_motion_requires_original(self):
+        import base64
+        (self.temp / "logo.png").write_bytes(base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAEklEQVR4AWL6z8DwH4aZGJAAAAAA//+GpNPhAAAABklEQVQDAHTzBf+1yIrkAAAAAElFTkSuQmCC"))
+        data = json.loads(self.inventory.read_text())
+        data["nodes"].append(dict(id="3:4",file="logo.png",label="品牌标识"))
+        self.inventory.write_text(json.dumps(data))
+        self.record_scan("3:4")
+        self.assertEqual(self.run_import()["imageAudit"]["exported"],1)
+        for fmt in ("gif","mp4"):
+            scan = json.loads(self.scan.read_text())
+            scan["candidates"][0].update(requiredFormat=fmt)
+            self.scan.write_text(json.dumps(scan))
+            self.assertIn(fmt.upper(), self.run_import(ok=False))
+
+    def test_stale_motion_scan_and_conflicting_duplicates_cannot_publish(self):
+        self.record_scan("3:5")
+        scan = json.loads(self.scan.read_text())
+        for changes in (dict(scanVersion=1), dict(unverifiedSourceCount=1),
+                        dict(formatConflictCount=1)):
+            self.scan.write_text(json.dumps(dict(scan, **changes)))
+            self.assertIn("扫描",self.run_import(ok=False))
+        data = json.loads(self.inventory.read_text())
+        data.update(skippedImages=[dict(id="3:5",reason="duplicate",duplicateOf="3:6",detail="重复素材")])
+        self.inventory.write_text(json.dumps(data))
+        scan["candidates"][0].update(formatConflict=True,requiredFormats=["gif","mp4"])
+        self.scan.write_text(json.dumps(scan))
+        self.assertIn("动态格式",self.run_import(ok=False))
