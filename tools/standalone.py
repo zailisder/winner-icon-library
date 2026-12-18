@@ -140,6 +140,9 @@ def make_standalone(dist: Path, target: Path):
     # Only the trusted application code runs. Icon strings, labels and ZIP
     # bytes stay in inert base64 blocks, including literal HTML end tags.
     safe_app = re.sub(r"</script", lambda m: "<\\/" + m.group()[2:], app, flags=re.I)
+    # Avoid double-escaped script text when the SDK contains both a comment
+    # opener and a script tag in its parsing expressions.
+    safe_app = safe_app.replace("<!--", r"\x3c!--")
     code = "<script>\n" + BOOTSTRAP + safe_app + ON_ERROR + "\n</script>"
     html = replace_once(html, "</body>", "\n".join(blocks) + "\n" + code + "\n</body>")
     file = NamedTemporaryFile(dir=target.parent, prefix=".winner-standalone-", delete=False)

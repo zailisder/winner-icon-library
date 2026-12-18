@@ -26,7 +26,7 @@ python3 tools/sync.py --watch --inbox "$HOME/Downloads"
 省略 `--watch` 可以立即同步一次。省略 `--inbox` 使用项目的 `inbox/`。Windows PowerShell 可将下载路径写为 `"$env:USERPROFILE\Downloads"`。
 
 - 监听器每 3 秒检查收件目录。文件列表、大小和修改时间稳定至少 1 秒后，程序导入副本。每次导入前以及空闲时约每 60 秒检查远端。
-- 快进拉取的范围是 `catalog.json`、根目录离线版 `index.html`、`icons/<分类>/<名称>.svg` 和 `images/<分类>/<名称>.png`、`.jpg` 或 `.webp`。涉及脚本、配置、符号链接等的远端变更会暂停同步。检查 `git diff HEAD FETCH_HEAD` 后，按项目流程手动更新分支，再重启监听。
+- 快进拉取的范围是 `catalog.json`、根目录离线版 `index.html`、`ai/index.json`、`ai/regular.json`、`ai/categories/` 和 `ai/projects/` 下的生成 JSON、图标 SVG 和图片素材。涉及脚本、配置、符号链接等的远端变更会暂停同步。检查 `git diff HEAD FETCH_HEAD` 后，按项目流程手动更新分支，再重启监听。
 - 新导出先在临时 Git 工作树中导入与构建。成功后仅提交该批次产生的素材、清单和离线 HTML，更新本地站点并推送。收件目录、构建产物和同步记录均不进入提交。
 - 工作区有未提交改动、暂存文件、个人提交、未完成的合并或分叉时，程序会报告原因并保留现场。先用 `git status` 和 `git log --graph --oneline --all` 检查并处理。使用过 `--local` 后，先审查并提交或另存本地产生的改动，再启用 Git 同步。
 - 推送因暂时断网、认证或服务限制而失败时，本地提交保留。恢复网络或权限后，再运行同步即可重试该次提交。远端同时前进导致分叉时，需要手动合并。若仓库保护规则要求拉取请求，请通过团队既有的分支和评审流程发布。

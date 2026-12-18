@@ -7,8 +7,8 @@ description: Use for developer integration when given the Winner icon library Gi
 
 以只读方式读取图标库。由你完成拉取、检索、接入和验证。不要要求开发者安装技能、选分类、生成清单或手动下载图标。
 
-1. 识别当前业务项目和目标页面。复用本地匹配的图标库副本，核对 origin，工作区干净且在 main 时快进拉取。没有合适副本就把 `https://github.com/zailisder/winner-icon-library.git` 浅克隆到独立缓存或临时目录。不要把嵌套 Git 仓库提交到业务项目。记录本次提交编号。没有授权写入业务项目时只读检索。
-2. 在图标库根目录运行 `node tools/icons.cjs` 获得实时的「项目 → 分类 → 数量」，运行 `node tools/icons.cjs --query 对话` 查图标。可传 `--project 项目名 --project common --category 沟通交流 --limit 10`，支持 ID 或中文。默认最多返回 20 个结果。无 Node 时直接解析 `catalog.json`，缺少 project 表示 common，路径为 `icons/<category>/<name>.svg`。只给 Git 地址时先读两种素材的导航，根据当前业务上下文找需要的图标。没有目标页面时返回可用导航、示例路径与预览入口，不随意改页面。
+1. 识别当前业务项目和目标页面。先按 [AI 快速入口](../../../ai/README.md) 读取 `ai/index.json`，按菜单、路由、组件和动作分组，批量匹配用途。常用首选图标直接从 `ai/regular.json` 一次取回。可用 `python3 ai/lookup.py --svg 首页 商城 消息中心 个人中心`，单独取用脚本时加 `--remote`。用 `--check` 加同组文件路径核对尺寸、风格及线宽，项目原稿加 `--project 项目名`。保留已确认的整组风格，缺图时按组换套。没有授权写入业务项目时只读检索。
+2. 需要完整查询或图片时，复用已核对 origin 的本地工作副本，或按需拉取文件。运行 `node tools/icons.cjs` 获得「项目 → 分类 → 数量」，运行 `node tools/icons.cjs --query 对话` 查图标。可传 `--project 项目名 --project common --category 沟通交流 --limit 10`，支持 ID 或中文。默认最多返回 20 个结果。无 Node 时可解析 `catalog.json`，缺少 project 表示 common，路径为 `icons/<category>/<name>.svg`。没有目标页面时返回可用导航、示例路径与预览入口，不随意改页面。
 
    图片使用 `node tools/icons.cjs --kind image` 查导航，使用 `node tools/icons.cjs --kind image --project 项目名 --query 背景` 检索。读取 images 中的 path 原图路径、width、height、format，分类由 imageCategories 定义。两种素材共用同一项目 ID。
 3. 优先匹配当前项目及对应语义、线性或面性风格，再看「通用图标」或「通用图片」。精确匹配 name、label，其次看 tags 并核对实际图形。找不到时如实说明，不编造名称、路径或系统。按任务只取所需资源，保留 NOTICE.txt 中适用的授权信息。

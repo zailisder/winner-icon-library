@@ -72,6 +72,12 @@ class StandaloneTests(unittest.TestCase):
         make_standalone(self.dist, self.out)
         self.assertEqual(output, self.out.read_text())
 
+    def test_sdk_comment_and_script_literals_cannot_swallow_the_end_tag(self):
+        with (self.dist / 'app.js').open('a') as app:
+            app.write('const example = "<!-- <script>";')
+        make_standalone(self.dist, self.out)
+        self.assertIn(r'"\x3c!-- <script>"', self.out.read_text())
+
     def test_image_uses_manifest_pack_number(self):
         relative='data/'+'1'*16+'.js'
         self.catalog.update(images=[dict(name='hero',pack=1)])

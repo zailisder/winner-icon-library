@@ -92,6 +92,12 @@ class TeamImportTest(unittest.TestCase):
         self.assertEqual(catalog["projects"], [{"id":"buy", "label":"采购助手"}])
         icon, = catalog["icons"]
         self.assertEqual(icon["project"], "buy")
+        ai = json.loads((consumer / "ai/index.json").read_text())
+        project, = ai["projects"]
+        self.assertEqual(project["id"], "buy")
+        row, = json.loads((consumer / project["file"]).read_text())
+        self.assertEqual(row[0], "icons/communication/" + icon["name"] + ".svg")
+        self.assertEqual(ai["intents"], {})
         self.assertTrue((consumer / "icons/communication" / (icon["name"] + ".svg")).is_file())
         self.assertNotIn("TestFileKey", json.dumps(catalog))
         repeat = self.run_import("--sync", "--base", new)

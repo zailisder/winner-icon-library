@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / ".winner-sync"
 ASSET = re.compile(r"(?:icons/[\w-]+/[\w-]+\.svg|images/[a-z0-9-]+/[a-z0-9_-]+(?:\.(?:png|jpg|webp|gif|mp4|svg)|@[124]x\.(?:png|jpg|webp)))")
 POLL = 3
+AI_DATA = re.compile(r"ai/(?:(?:categories|projects)/[\w-]+|index|regular)\.json")
 FETCH_INTERVAL = 60
 
 
@@ -81,7 +82,8 @@ def review_remote(head, remote):
     records = git("diff", "--raw", "--no-renames", "-z", head, remote).split("\0")
     for meta, path in zip(records[::2], records[1::2]):
         fields = meta.split()
-        if (path not in {"catalog.json", "index.html"} and not ASSET.fullmatch(path)) or fields[1] not in {
+        if (path not in {"catalog.json", "index.html"} and not ASSET.fullmatch(path)
+                and not AI_DATA.fullmatch(path)) or fields[1] not in {
                 "100644", "000000"}:
             raise RuntimeError("远端含需手动审查的改动：" + path)
 
@@ -116,9 +118,12 @@ def synchronize(state):
     rebuild(state)
 
 
-def rebuild(state):
+def rebuild(state, *, local=False):
     if state.get("build") or not (ROOT / "dist/index.html").is_file():
-        script(ROOT, "build.py")
+        if local and state.get("build") and (ROOT / "tools/standalone.py").is_file():
+            script(ROOT, "build.py", "--standalone")
+        else:
+            script(ROOT, "build.py")
         state["build"] = False
         save(state)
 
@@ -199,6 +204,7 @@ def commit_batch(new, *, preview=None, push_base=None):
             if (tree / "tools/standalone.py").is_file():
                 script(tree, "build.py", "--standalone")
                 paths.append("index.html")
+                paths.extend(path for path in changes(tree) if AI_DATA.fullmatch(path))
             else:
                 script(tree, "build.py")
             if preview is not None:
@@ -245,7 +251,7 @@ def cycle(inbox, local, state):
                     state.update(pending=commit, build=True)
                 state["files"].update({str(src): pair[1] for src, pair in new.items()})
                 save(state)
-    rebuild(state)
+    rebuild(state, local=local)
     if not local and state.get("pending"):
         push(state["pending"])
         state.pop("pending")

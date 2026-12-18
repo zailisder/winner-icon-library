@@ -1,0 +1,17 @@
+[
+["icons/media/image.svg","图片","tdesign",24,"outline",2.0],
+["icons/media/play-circle-stroke.svg","播放圆圈","tdesign",24,"outline",2.0],
+["icons/media/pause-circle-stroke.svg","暂停圆圈","tdesign",24,"outline",2.0],
+["icons/media/video.svg","视频","tdesign",24,"outline",2.0],
+["icons/media/camera.svg","相机","tdesign",24,"outline",2.0],
+["icons/media/sound.svg","声音","tdesign",24,"outline",2.0],
+["icons/media/microphone.svg","麦克风","tdesign",24,"outline",2.0],
+["icons/media/winner-mobile-30583-6379.svg","mobile-移动手机","winner",16,"outline",2.0],
+["icons/media/winner-mobile-filled-30583-6390.svg","mobile-filled-移动手机","winner",16,"review",null],
+["icons/media/winner-desktop-30603-94149.svg","desktop-桌面电脑","winner",16,"review",null],
+["icons/media/winner-desktop-filled-30583-6485.svg","desktop-filled-桌面电脑","winner",16,"review",null],
+["icons/media/winner-mobile-vibrate-75-2103.svg","mobile-vibrate-手机振动","winner",16,"review",null],
+["icons/media/winner-video-75-2113.svg","video-视频","winner",16,"review",null],
+["icons/media/winner-image-76-2154.svg","image-图片默认","winner",16,"review",null],
+["icons/media/winner-imageerror-65948-216603.svg","imageerror-图片错误","winner",16,"review",null]
+]

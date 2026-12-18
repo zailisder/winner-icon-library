@@ -56,7 +56,7 @@ description: Use when a designer sends just a Figma design URL in a Winner Icons
 python3 tools/import_figma.py "$BATCH/inventory.json" --sync --base "$BASE" --review "$REVIEW"
 ```
 
-该命令在临时工作树里导入、生成目录和根目录 HTML，只提交本批 icons/、images/ 下的素材及 catalog.json、index.html。先推送，再快进当前副本并核对远端。检查最后一行 JSON 的 changed、pushed、verifiedHead。无变化不新建提交。多批次在每次成功后以已核实的最新提交作为下一次基线。
+该命令在临时工作树里导入、生成目录和根目录 HTML，只提交本批 icons/、images/ 下的素材及 catalog.json、index.html 和 ai/ 下自动生成的索引与首选包 JSON。设计稿按原样入库，尺寸和粗细在取用时核对。先推送，再快进当前副本并核对远端。检查最后一行 JSON 的 changed、pushed、verifiedHead。无变化不新建提交。多批次在每次成功后以已核实的最新提交作为下一次基线。
 
 - 如果预览后文件变化，重新检查差异并预检。若同事已先提交，先对比原基线和最新目录中的目标项目、相同图标及分类，无冲突则快进、重新预检和构建后再试一次。同一图标有冲突时保留双方并报告，禁止强推和直接合并生成的 HTML。
 - 没有主分支权限时，沿用团队已授权的分支和 PR 流程。没有可写目标时保留输出的 .winner.json 和 index.html，给出可点击的文件链接，明确尚未上传。不能使用他人的凭据。

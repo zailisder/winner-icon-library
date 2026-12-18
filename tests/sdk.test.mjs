@@ -48,6 +48,42 @@ test('renders by canonical name and honors original, size, color and stroke', as
   await assert.rejects(api.svg('bell',{size:-1}));
 });
 
+test('default rendering preserves the designed stroke with and without grid metadata', async()=>{
+  const legacy=await setup().fromHTML(fixture);
+  assert.match(await legacy.svg('bell',{size:18}), /stroke-width="1"/);
+  assert.match(await legacy.svg('erp--bell',{original:true}), /stroke-width="1"/);
+
+  const manifest={categories:[{id:'general'}],perPack:2,icons:[
+    {name:'small',category:'general',renderMode:'stroke',originalSize:[16,16],viewBox:'0 0 16 16'},
+    {name:'large',category:'general',renderMode:'stroke',originalSize:[24,24],viewBox:'0 0 24 24'}
+  ]};
+  const large='<svg viewBox="0 0 24 24" stroke-width="1.5"><path stroke="currentColor"/></svg>';
+  const api=await setup().fromHTML(block('catalog',manifest)+block('pack-0',[[line,null],[large,null]]));
+  assert.match(await api.svg('small',{size:18}), /stroke-width="1"/);
+  assert.match(await api.svg('large',{size:18}), /stroke-width="1.5"/);
+  assert.match(await api.svg('large',{strokeWidth:0}), /stroke-width="0"/);
+  await assert.rejects(api.svg('small',{strokeWidth:-1}), /线宽/);
+});
+
+test('a stroke override leaves implicit widths, mixed artwork and multiple weights intact', async()=>{
+  const artwork=[
+    '<path stroke="currentColor"/>',
+    '<path fill="red"/><path stroke="currentColor" stroke-width="1.2"/>',
+    '<path stroke="black" stroke-width="1.25"/><path stroke="black" stroke-width="0.75"/>',
+    '<path fill="currentColor" stroke-width="2"/>'
+  ];
+  const icons=artwork.map((_,index)=>({
+    name:'art'+index,category:'general',renderMode:index===3?'fill':'stroke'
+  }));
+  const catalog={categories:[{id:'general'}],perPack:4,icons};
+  const pack=artwork.map(paths=>['<svg viewBox="0 0 16 16" fill="none">'+paths+'</svg>',null]);
+  const api=await setup().fromHTML(block('catalog',catalog)+block('pack-0',pack));
+  for(const [index,icon] of icons.entries()) {
+    const svg=await api.svg(icon.name,{strokeWidth:3,color:'currentColor'});
+    assert.equal(svg.slice(svg.indexOf('>')+1,svg.indexOf('</svg>')),artwork[index]);
+  }
+});
+
 test('mount uses image data and preserves application DOM on failure', async()=>{
   const api=await setup().fromHTML(fixture);
   const host={ownerDocument:{createElement(tagName){return {tagName};}},replaceChildren(img){this.img=img;}};

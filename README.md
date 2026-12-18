@@ -1,5 +1,13 @@
 # Winner Icons · 图标与图片素材库
 
+**[AI 快速引用](ai/README.md)**　把下面这个链接发给开发助手，再说「把这套图标用到当前系统上」。助手按页面功能成组匹配，只需读取轻量索引和选中的素材。常用图标可批量取回。
+
+```text
+https://github.com/zailisder/winner-icon-library/blob/main/ai/README.md
+```
+
+**统一图标粗细**　在素材库点「标准线性 · 18 px」可筛选同系列、同尺寸、主线宽 1.5 的通用图标。项目原稿在引用时核对尺寸和线宽。网页、下载和 SDK 默认保留原始线宽。
+
 [下载完整素材库 ZIP](https://github.com/zailisder/winner-icon-library/archive/refs/heads/main.zip) · [按分类浏览 SVG](icons/) · [查看接入示例](examples/use-icons.html) · [使用范围](NOTICE.txt)
 
 **下载后解压，双击根目录的 `index.html` 即可使用。** 支持离线搜索、调整颜色与尺寸、复制代码，以及下载 SVG 和 PNG。无需安装依赖。
@@ -21,7 +29,7 @@ https://github.com/zailisder/winner-icon-library.git
 | 使用场景 | 发给 AI 的内容 | AI 自动完成 |
 | --- | --- | --- |
 | 设计师 | 在图标库导入对话中发送 Figma 链接 | 识别项目、导出 SVG 和图片、分别分类、重建两套导航和离线页面、按授权推送 |
-| 开发者 | 在业务项目里发送上面的 Git 地址 | 拉取图标库、读取系统与分类、按项目查找图标与图片、按当前工程规范引用 |
+| 开发者 | 在业务项目里发送 AI 快速入口或仓库地址 | 先读轻量目录，按页面用途成组取图，按当前工程规范引用 |
 
 **设计师第一次使用**，可直接把这句话连同真实的 Figma 链接发给 Codex。
 
@@ -33,7 +41,7 @@ https://github.com/zailisder/winner-icon-library.git
 
 **AI 助手请先读 [AGENTS.md](AGENTS.md)**，再按任务读取[设计入库技能](.agents/skills/winner-icon-sync/SKILL.md)或[开发引用技能](.agents/skills/winner-icon-use/SKILL.md)。只有 Git 地址时走只读流程。不要要求用户先手动分类、导出或运行命令。
 
-Codex 在受信任的仓库工作区中可以发现这两项技能，无需把某台电脑的个人技能复制给同事。其他 AI 如果不会自动发现技能，可以直接读取上述规则。网页「设计稿导入」提供首次接入指令，「接入指南」可复制 Git 地址。
+Codex 在受信任的仓库工作区中可以发现这两项技能，无需把某台电脑的个人技能复制给同事。其他 AI 可以直接读取快速入口。网页「设计稿导入」提供首次接入指令，「接入指南」可复制 AI 快速入口和 Git 地址。
 
 设计端需要 AI 能读取设计文件、操作本地 Git 并运行 Python 3.9+。没有 GitHub 写权限时，仍会生成可交接的图标包和离线预览。开发端只需读权限。AI 不了解目标页面时会先列出导航和匹配项。
 
@@ -47,6 +55,8 @@ Codex 在受信任的仓库工作区中可以发现这两项技能，无需把�
 - 多人同时更新时，导入工具检查导出前的提交编号。若主分支已更新，AI 先核对冲突并基于最新版本重建。无变化时不生成新提交。
 
 ## 开发者
+
+在工作副本运行 `python3 ai/lookup.py --svg 首页 商城 消息中心 个人中心` 可以批量获取常用图标。传入所选文件的仓库路径运行 `python3 ai/lookup.py --check 路径1 路径2` 做同组校验。项目图标加 `--project 项目名`，详情见 [AI 引用说明](ai/README.md)。维护者编辑 `tools/icon-intents.json` 后运行 `python3 tools/build.py --standalone`，自动更新 AI 索引、首选 SVG 包和离线页面。
 
 ### 从 Git 工作副本读取项目导航
 

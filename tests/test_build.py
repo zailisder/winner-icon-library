@@ -18,6 +18,13 @@ class BuildTests(TestCase):
             self.assertGreaterEqual(len(catalog['icons']),9931)
             source = json.loads((ROOT/'catalog.json').read_text())
             expected = source['icons']
+            for icon, entry in zip(expected, catalog['icons']):
+                self.assertEqual(entry.get('originalSize'), icon.get('originalSize'))
+                self.assertEqual(entry.get('viewBox'), icon.get('viewBox'))
+            regular = [icon for icon in catalog['icons'] if icon.get('isRegular')]
+            self.assertGreaterEqual(len(regular), 3419)
+            self.assertTrue(all(icon['collection']=='necle' and icon['variant']=='outline'
+                                and icon['originalSize']==[18,18] and not icon.get('project') for icon in regular))
             self.assertEqual([i['name'] for i in catalog['icons']], [i['name'] for i in expected])
             with ZipFile(out/'winner-icons.zip') as archive:
                 self.assertIn('NOTICE.txt',archive.namelist())

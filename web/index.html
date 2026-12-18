@@ -30,6 +30,9 @@
     <div class="toolrow">
       <label class="search"><i data-icon="search"></i><input type="search" id="query" placeholder="搜索图标名称或关键词" aria-label="搜索图标名称或关键词" autocomplete="off" spellcheck="false"><kbd>/</kbd></label>
       <label class="source-wrap"><select id="source" aria-label="图标来源"></select><i data-icon="down"></i></label>
+      <label class="source-wrap" id="design-size-filter" hidden>
+        <select id="design-size" aria-label="设计尺寸"></select><i data-icon="down"></i>
+      </label>
     </div>
     <div class="titlebar">
       <div id="asset-tabs" role="tablist" aria-label="素材类型">
@@ -38,6 +41,7 @@
       </div>
       <div class="seg" id="styles" aria-label="图标样式">
        <button data-style="all" aria-pressed="true">全部</button><button data-style="outline" aria-pressed="false">线性</button><button data-style="filled" aria-pressed="false">面性</button>
+       <button id="regular-set" data-style="regular" aria-pressed="false" title="Necle Icons · 18 px · 线宽 1.5，再次点击恢复之前的筛选和尺寸" hidden>标准线性 · 18 px</button>
       </div>
     </div>
     <div id="asset-panel" role="tabpanel" aria-labelledby="icons-tab">
@@ -61,11 +65,15 @@
       </div>
       <div id="icon-controls">
       <div class="sectionTitle"><h3>自定义</h3><button id="reset" class="plain"><i data-icon="reset"></i>重置</button></div>
-      <label class="line" for="size">图标尺寸<div class="numeric"><input id="size" type="number" min="8" max="256" value="24" aria-label="图标尺寸"> px</div></label>
+      <label class="line" for="size">导出尺寸<div class="numeric"><input id="size" type="number" min="8" max="256" value="24" aria-label="图标尺寸"> px</div></label>
       <div id="sizes"></div>
-      <div id="weight">
-        <label class="line" for="stroke">线条粗细<output id="weight-val" for="stroke">2</output></label>
-        <input class="slider" id="stroke" type="range" min=".5" max="4" step=".1" value="2">
+      <div id="weight" hidden>
+        <div class="line">
+          <label for="stroke">线条粗细</label>
+          <button id="reset-stroke" class="plain" hidden>恢复原线宽</button>
+          <output id="weight-val" for="stroke"></output>
+        </div>
+        <input class="slider" id="stroke" type="range" min=".5" max="4" step=".05">
       </div>
       <div id="colors">
         <div class="line">图标颜色<label id="color-field"><input type="color" id="picker" value="#1D2129" aria-label="自定义颜色"><input type="text" id="hex" value="#1D2129" maxlength="7" aria-label="十六进制颜色" spellcheck="false"></label></div>
@@ -100,11 +108,14 @@
   <section id="use-guide">
     <h2>接入指南</h2>
     <div class="ai-guide">
-      <h3>把 Git 地址发给开发助手</h3>
-      <p>AI 拉取仓库后，可按项目查找图标和图片，或直接读取两套导航。首次接入时，让助手读取仓库的 AGENTS.md。</p>
-      <button id="copy-repository" class="btn primary"><i data-icon="copy"></i>复制 Git 地址</button>
+      <h3>让 AI 为页面选图</h3>
+      <p>将快速入口发给开发助手，让它按页面功能成组选图，按需下载。需要完整素材库时可复制 Git 地址。</p>
+      <div class="guide-actions">
+        <button id="copy-ai-entry" class="btn primary"><i data-icon="copy"></i>复制 AI 快速入口</button>
+        <button id="copy-repository" class="btn"><i data-icon="copy"></i>复制 Git 地址</button>
+      </div>
     </div>
-    <p>选中一个图标，在右侧调整尺寸、线宽和颜色，再复制 SVG 或 HTML。下载的 PNG 使用透明背景。</p>
+    <p>通用导航可直接选「标准线性 · 18 px」，使用同一系列、同一设计尺寸和 1.5 线宽的图标。右侧可调整导出尺寸，默认保留原线宽。复制文件路径时引用的是原文件。</p>
     <h3>在项目中引用</h3>
     <p>解压图标包，将所需的文件夹放入项目静态资源目录。下方示例使用「沟通交流」里的对话图标。</p>
     <pre>&lt;img src="./icons/communication/chat.svg" width="24" height="24" alt="对话"&gt;</pre>

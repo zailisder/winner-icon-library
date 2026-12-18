@@ -10,6 +10,11 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 import xml.etree.ElementTree as ET
 
+if __package__:
+    from . import ai_icons
+else:
+    import ai_icons
+
 ROOT = Path(__file__).resolve().parents[1]
 PER_PACK = 96
 
@@ -116,6 +121,10 @@ def add_images(root, stage, archive, manifest, data, projects):
 
 def prepare(root, stage):
     shutil.copytree(root/'web', stage, dirs_exist_ok=True)
+    # Share the SDK's SVG renderer with both the gallery and its standalone build.
+    sdk, app = root/'winner-icons.js', stage/'app.js'
+    if sdk.is_file() and app.is_file():
+        app.write_bytes(sdk.read_bytes() + b'\n;\n' + app.read_bytes())
     shutil.copyfile(root/'NOTICE.txt', stage/'NOTICE.txt')
     if (root/'docs/sync.md').is_file():
         shutil.copyfile(root/'docs/sync.md',stage/'sync.md')
@@ -125,6 +134,10 @@ def prepare(root, stage):
     if len(categories) != len(data['categories']):
         raise ValueError('分类编号重复')
     seen = set()
+    keywords = {}
+    for intent, spec in ai_icons.read_intents(root).items():
+        for label in spec['icons']:
+            keywords[label] = [intent, *spec['aliases']]
     projects = data.get('projects',[])
     ids = {p['id'] for p in projects}
     if 'common' in ids or len(ids)!=len(projects):
@@ -148,6 +161,7 @@ def prepare(root, stage):
                     raise ValueError(f'图标名或分类无效或重复 {category}/{name}')
                 seen.add(name)
                 pair = []
+                regular = False
                 for folder in ('icons','originals'):
                     if folder == 'originals' and not item.get('hasOriginal'):
                         pair.append(None)
@@ -157,11 +171,18 @@ def prepare(root, stage):
                     element = ET.fromstring(raw)
                     if element.tag != '{http://www.w3.org/2000/svg}svg':
                         raise ValueError(f'不支持的 SVG 根节点 {path}')
+                    if folder == 'icons' and item.get('collection') == 'necle':
+                        regular = ai_icons.is_regular(item, *ai_icons.drawing(element))
                     add(archive,path.as_posix(),raw)
                     pair.append(raw.strip())
                 pack.append(pair)
                 manifest['icons'].append({k:item[k] for k in
-                    ('name','label','category','project','collection','tags','variant','renderMode','previewOnDark','hasOriginal','colorMode') if item.get(k)})
+                    ('name','label','category','project','collection','tags','variant','renderMode',
+                     'originalSize','viewBox','previewOnDark','hasOriginal','colorMode') if item.get(k)})
+                if regular:
+                    manifest['icons'][-1]['isRegular'] = True
+                    if item.get('label') in keywords:
+                        manifest['icons'][-1]['aliases'] = keywords[item['label']]
             write_pack(stage, manifest, pack)
         add_images(root, stage, archive, manifest, data, ids)
     plugin = root/'figma-plugin'
@@ -221,8 +242,5 @@ if __name__ == '__main__':
     if args.standalone:
         with ZipFile(ROOT/'dist/winner-web.zip') as archive:
             data=archive.read('winner-icons/index.html')
-        with TemporaryDirectory(dir=ROOT,prefix='.winner-standalone-') as tmp:
-            path=Path(tmp)/'index.html'
-            path.write_bytes(data)
-            path.replace(ROOT/'index.html')
-        print('已生成离线单文件 index.html')
+        ai_icons.update_files(ROOT, data)
+        print('已生成离线单文件 index.html 和 ai/ 取用目录')

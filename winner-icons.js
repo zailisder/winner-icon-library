@@ -15,16 +15,39 @@
     return new Response(stream).json();
   }
 
-  function render(source, icon, {size = 24, color = '#1D2129', strokeWidth = 2}) {
-    if (!Number.isFinite(size) || size <= 0 || !Number.isFinite(strokeWidth) || strokeWidth < 0) {
+  // Keep the source inert in both Node and the gallery. A single slider is
+  // meaningful only for line art with one explicit, unitless stroke width.
+  const widthAttribute = /\sstroke-width\s*=\s*(["'])([^"']*)\1/gi;
+  function adjustableStrokeWidth(source, icon) {
+    if (icon.renderMode !== 'stroke' || icon.variant === 'filled') return null;
+    if (/<(?:mask|clipPath|style)\b|\sstyle\s*=|\sfill\s*=\s*["'](?!none["'])/i.test(source)) return null;
+    const widths = new Set();
+    for (const match of source.matchAll(widthAttribute)) {
+      const width = Number(match[2]);
+      if (!Number.isFinite(width) || width <= 0) return null;
+      widths.add(width);
+    }
+    if (widths.size !== 1) return null;
+    // A width on the root also applies to descendants without an override.
+    if (!/<svg\b[^>]*\sstroke-width\s*=/i.test(source)) {
+      for (const [tag] of source.matchAll(/<[^>]+\sstroke\s*=\s*["'](?!none["'])[^>]*>/gi)) {
+        if (!/\sstroke-width\s*=/i.test(tag)) return null;
+      }
+    }
+    return widths.values().next().value;
+  }
+
+  function render(source, icon, {size = 24, color = '#1D2129', strokeWidth} = {}) {
+    const invalidStroke = strokeWidth !== undefined && (!Number.isFinite(strokeWidth) || strokeWidth < 0);
+    if (!Number.isFinite(size) || size <= 0 || invalidStroke) {
       throw TypeError('图标尺寸必须为正数，线宽必须为非负数。');
     }
     if (typeof color !== 'string' || !/^(?:#[\da-f]{3,4}|#[\da-f]{6}|#[\da-f]{8}|currentColor)$/i.test(color)) {
       throw TypeError('color 请使用十六进制颜色或 currentColor。');
     }
     let svg = source.replace(/currentColor/gi, color);
-    if (icon.renderMode === 'stroke') {
-      svg = svg.replace(/\bstroke-width\s*=\s*(["'])[^'"]*\1/gi, 'stroke-width="'+strokeWidth+'"');
+    if (strokeWidth !== undefined && adjustableStrokeWidth(source, icon) !== null) {
+      svg = svg.replace(widthAttribute, ' stroke-width="'+strokeWidth+'"');
     }
     return svg.replace(/<svg\b[^>]*>/i, tag => {
       const root = tag.replace(/\s(?:width|height)\s*=\s*(["'])[^'"]*\1/gi, '').replace(/\s*\/?>$/, '');
@@ -314,7 +337,7 @@
     return fromHTML(await file.text());
   }
 
-  const sdk = Object.freeze({open, openFile, fromHTML, fromCatalog});
+  const sdk = Object.freeze({open, openFile, fromHTML, fromCatalog, render, adjustableStrokeWidth});
   if (typeof window !== 'undefined') window.WinnerIcons = sdk;
   if (typeof module !== 'undefined' && module.exports) module.exports = sdk;
 })();

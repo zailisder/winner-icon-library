@@ -88,7 +88,7 @@ class SyncTests(unittest.TestCase):
         self.assertEqual(self.git('rev-list', '--count', 'HEAD'), '1')
 
     def install_real_tools(self):
-        for script in ('ingest.py', 'build.py'):
+        for script in ('ingest.py', 'build.py', 'ai_icons.py'):
             shutil.copyfile(SCRIPT.with_name(script), self.repo / 'tools' / script)
         (self.repo / 'web').mkdir()
         (self.repo / 'web/index.html').write_text('<title>Gallery</title>')
