@@ -218609,6 +218609,1326 @@
       "collection": "custom",
       "viewBox": "0 0 16 16",
       "project": "figma-a4980dc640a96e"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-06944dd74ccf22f7b2",
+      "label": "新对话",
+      "category": "communication",
+      "tags": [
+        "Figma",
+        "winner AI -创建对话",
+        "菜单与工作台"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-6e51f9aaaa6a7b499e",
+      "label": "画框",
+      "category": "design-development",
+      "tags": [
+        "Figma",
+        "icon/画框",
+        "菜单与工作台"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-c4a059030596f388e1",
+      "label": "多画框精修",
+      "category": "design-development",
+      "tags": [
+        "Figma",
+        "icon/多画框精修",
+        "菜单与工作台"
+      ],
+      "renderMode": "fill",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-afe814ace05dfde6d9",
+      "label": "知识库",
+      "category": "navigation",
+      "tags": [
+        "Figma",
+        "icon/知识库",
+        "菜单与工作台"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-0daa8be142e4a239c3",
+      "label": "自我进化",
+      "category": "navigation",
+      "tags": [
+        "Figma",
+        "icon/自我进化",
+        "菜单与工作台"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-7a1491c28e3bbe6337",
+      "label": "分镜台",
+      "category": "navigation",
+      "tags": [
+        "Figma",
+        "icon/分镜台",
+        "菜单与工作台"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-ef6d754c23b5d1069b",
+      "label": "趋势雷达",
+      "category": "navigation",
+      "tags": [
+        "Figma",
+        "icon/趋势雷达",
+        "菜单与工作台"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-5ffe0ff7086f9479c5",
+      "label": "美商",
+      "category": "navigation",
+      "tags": [
+        "Figma",
+        "icon/美商",
+        "菜单与工作台"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-de62511312e9d96227",
+      "label": "技能",
+      "category": "navigation",
+      "tags": [
+        "Figma",
+        "icon/skill",
+        "菜单与工作台"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-5fb62db8dca0c93505",
+      "label": "资产入库",
+      "category": "navigation",
+      "tags": [
+        "Figma",
+        "icon/资产入库",
+        "菜单与工作台"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-bdda8f86796df9cbdd",
+      "label": "工具指南",
+      "category": "navigation",
+      "tags": [
+        "Figma",
+        "工具指南",
+        "菜单与工作台"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-01519493a81cc6db74",
+      "label": "搜索",
+      "category": "general",
+      "tags": [
+        "Figma",
+        "icon/search--搜索",
+        "常用操作"
+      ],
+      "renderMode": "fill",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-bab3c3fabf4a3bb263",
+      "label": "添加",
+      "category": "general",
+      "tags": [
+        "Figma",
+        "system / add",
+        "常用操作"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-a9a6c7cc6c4aab0454",
+      "label": "减号",
+      "category": "general",
+      "tags": [
+        "Figma",
+        "基础/add-添加",
+        "常用操作"
+      ],
+      "renderMode": "fill",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-5a9949c7014b870f48",
+      "label": "重命名",
+      "category": "general",
+      "tags": [
+        "Figma",
+        "editor / edit",
+        "常用操作"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-dd5aecbcc8e57abcb0",
+      "label": "复制",
+      "category": "general",
+      "tags": [
+        "Figma",
+        "winner claw/复制",
+        "常用操作"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-902602379c6b12e553",
+      "label": "删除",
+      "category": "general",
+      "tags": [
+        "Figma",
+        "system / delete",
+        "常用操作"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-9168f7dcef11638823",
+      "label": "刷新",
+      "category": "general",
+      "tags": [
+        "Figma",
+        "system / refresh_2",
+        "常用操作"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-b3f8e40e376ae42fea",
+      "label": "历史记录",
+      "category": "general",
+      "tags": [
+        "Figma",
+        "system / time",
+        "常用操作"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-a3f45a7e254844e131",
+      "label": "帮助",
+      "category": "general",
+      "tags": [
+        "Figma",
+        "基础/help-circle-帮助圆",
+        "常用操作"
+      ],
+      "renderMode": "fill",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-86bcc17a1fcd048725",
+      "label": "关闭",
+      "category": "general",
+      "tags": [
+        "Figma",
+        "closeBtn",
+        "常用操作"
+      ],
+      "renderMode": "fill",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 20 20",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-1c2c8acb19e9a59e47",
+      "label": "横向更多",
+      "category": "general",
+      "tags": [
+        "Figma",
+        "system / more_1",
+        "常用操作"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-329d1baf7f184986eb",
+      "label": "纵向更多",
+      "category": "general",
+      "tags": [
+        "Figma",
+        "system / more_2",
+        "常用操作"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-9c8498850def1a18c8",
+      "label": "门户",
+      "category": "ui-layout",
+      "tags": [
+        "Figma",
+        "门户",
+        "布局与方向"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 24 24",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-d598eaaec229248250",
+      "label": "右侧面板",
+      "category": "ui-layout",
+      "tags": [
+        "Figma",
+        "design / layout_right",
+        "布局与方向"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-f0a317852e5809b055",
+      "label": "向左",
+      "category": "arrows",
+      "tags": [
+        "Figma",
+        "icon/箭头/chevron-down-箭头向下",
+        "布局与方向"
+      ],
+      "renderMode": "fill",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-e2f9fcacc9e8cfc121",
+      "label": "向右",
+      "category": "arrows",
+      "tags": [
+        "Figma",
+        "icon/箭头/chevron-down-箭头向下",
+        "布局与方向"
+      ],
+      "renderMode": "fill",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-f4513f2fd6ace2c75f",
+      "label": "向上",
+      "category": "arrows",
+      "tags": [
+        "Figma",
+        "icon/箭头/chevron-down-箭头向下",
+        "布局与方向"
+      ],
+      "renderMode": "fill",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-67c762e1cf5660ac7b",
+      "label": "向下",
+      "category": "arrows",
+      "tags": [
+        "Figma",
+        "icon/箭头/chevron-down-箭头向下",
+        "布局与方向"
+      ],
+      "renderMode": "fill",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-f5a08a10f16b6fd1e9",
+      "label": "上三角",
+      "category": "arrows",
+      "tags": [
+        "Figma",
+        "icon/箭头/caret-up-small--向上填充箭头",
+        "布局与方向"
+      ],
+      "renderMode": "fill",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-57199cb12ebb6ad04f",
+      "label": "右三角",
+      "category": "arrows",
+      "tags": [
+        "Figma",
+        "icon/箭头/caret-right-small-向右填充箭头",
+        "布局与方向"
+      ],
+      "renderMode": "fill",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-58dc1e72d7e5fffada",
+      "label": "下三角",
+      "category": "arrows",
+      "tags": [
+        "Figma",
+        "icon/箭头/caret-down-filled-下1",
+        "布局与方向"
+      ],
+      "renderMode": "fill",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-9b39fac373b86c5b1e",
+      "label": "回到顶部",
+      "category": "arrows",
+      "tags": [
+        "Figma",
+        "arrow / arrow_to_up",
+        "布局与方向"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-17f4582250eb26ebae",
+      "label": "进入",
+      "category": "arrows",
+      "tags": [
+        "Figma",
+        "创建对话",
+        "布局与方向"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-021ea2b35c02d90dfe",
+      "label": "跳转",
+      "category": "arrows",
+      "tags": [
+        "Figma",
+        "arrow / arrow_right_circle",
+        "布局与方向"
+      ],
+      "renderMode": "fill",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 12 12",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-fb044077f96a917151",
+      "label": "文件夹",
+      "category": "files",
+      "tags": [
+        "Figma",
+        "file / folder_2",
+        "文件与附件"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-b161d2bc303d364e25",
+      "label": "文档集",
+      "category": "files",
+      "tags": [
+        "Figma",
+        "file / documents",
+        "文件与附件"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-c3755bbab1bfadde4d",
+      "label": "智能图片",
+      "category": "files",
+      "tags": [
+        "Figma",
+        "file / pic_ai",
+        "文件与附件"
+      ],
+      "renderMode": "fill",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-523af83f2c20274985",
+      "label": "智能文档",
+      "category": "files",
+      "tags": [
+        "Figma",
+        "file / file_ai",
+        "文件与附件"
+      ],
+      "renderMode": "fill",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-c1b74bc5049f50bd6e",
+      "label": "附件",
+      "category": "files",
+      "tags": [
+        "Figma",
+        "file / attachment",
+        "文件与附件"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-437a1ffdd78875e223",
+      "label": "链接",
+      "category": "files",
+      "tags": [
+        "Figma",
+        "file / link_3",
+        "文件与附件"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-e51699d5bf001d1fe8",
+      "label": "上传",
+      "category": "files",
+      "tags": [
+        "Figma",
+        "file / upload_2",
+        "文件与附件"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-94a7672c5d189a78a6",
+      "label": "下载",
+      "category": "files",
+      "tags": [
+        "Figma",
+        "file / download_2",
+        "文件与附件"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-4db89212f5397ae5a5",
+      "label": "任务清单",
+      "category": "files",
+      "tags": [
+        "Figma",
+        "editor / list_check_3",
+        "文件与附件"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-1701e7dfb69d701fef",
+      "label": "重新编辑",
+      "category": "editing",
+      "tags": [
+        "Figma",
+        "Icon",
+        "设计与精修"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-3b2cf497565316ecd9",
+      "label": "编辑文档",
+      "category": "editing",
+      "tags": [
+        "Figma",
+        "editor / edit_4",
+        "设计与精修"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-47f8f30cf8df8861f2",
+      "label": "智能编辑",
+      "category": "editing",
+      "tags": [
+        "Figma",
+        "editor / pencil_ai",
+        "设计与精修"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-012a8b72ae7b0a7b66",
+      "label": "魔法棒",
+      "category": "design-development",
+      "tags": [
+        "Figma",
+        "design / magic_3",
+        "设计与精修"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-1cbdbea1546a32d1dc",
+      "label": "智能思考",
+      "category": "design-development",
+      "tags": [
+        "Figma",
+        "12px_brain-sparkle 2",
+        "设计与精修"
+      ],
+      "renderMode": "fill",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-2c1a8055797a01ba5a",
+      "label": "灵感",
+      "category": "design-development",
+      "tags": [
+        "Figma",
+        "design / bling",
+        "设计与精修"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-575d3c8c6c38fd4cef",
+      "label": "图片设置",
+      "category": "design-development",
+      "tags": [
+        "Figma",
+        "图片设置",
+        "设计与精修"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-86110d39ed0ab7152c",
+      "label": "调色板",
+      "category": "design-development",
+      "tags": [
+        "Figma",
+        "design / palette",
+        "设计与精修"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-b0a2f9d15a7620712c",
+      "label": "吸管",
+      "category": "design-development",
+      "tags": [
+        "Figma",
+        "32 / eyedropper",
+        "设计与精修"
+      ],
+      "renderMode": "fill",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 32 32",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-0154a595b7dcda324b",
+      "label": "棉花",
+      "category": "animals-nature",
+      "tags": [
+        "Figma",
+        "nature / flower_3",
+        "设计与精修"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-20fc5a86c8f0e85a31",
+      "label": "服装",
+      "category": "fashion-beauty",
+      "tags": [
+        "Figma",
+        "part / t_shirt_2",
+        "设计与精修"
+      ],
+      "renderMode": "fill",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-2e975c6043256910bc",
+      "label": "组件",
+      "category": "design-development",
+      "tags": [
+        "Figma",
+        "design / components",
+        "设计与精修"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-d11cd0e9cc965ca796",
+      "label": "全屏",
+      "category": "ui-layout",
+      "tags": [
+        "Figma",
+        "Full-screen-one (全局放大1)",
+        "画布与空间"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-0ac7dbe625cca12f71",
+      "label": "隐藏",
+      "category": "general",
+      "tags": [
+        "Figma",
+        "system / eye_close",
+        "画布与空间"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-d18e4be87df53db35f",
+      "label": "手形指针",
+      "category": "cursors",
+      "tags": [
+        "Figma",
+        "icon/Cursor光标/pointe-指针",
+        "画布与空间"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 24 24",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-b9f817e70427aa7404",
+      "label": "瞄准",
+      "category": "maps",
+      "tags": [
+        "Figma",
+        "map / aiming",
+        "画布与空间"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 12 12",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-5723c30503ab484eea",
+      "label": "点选部位",
+      "category": "maps",
+      "tags": [
+        "Figma",
+        "map / navigation",
+        "画布与空间"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-ba4c9e71eb0cb73c79",
+      "label": "自由框选",
+      "category": "editing",
+      "tags": [
+        "Figma",
+        "Frame 396",
+        "画布与空间"
+      ],
+      "renderMode": "fill",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 20 20",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-7b1921c81d325c68b0",
+      "label": "边框",
+      "category": "ui-layout",
+      "tags": [
+        "Figma",
+        "design / border_outer",
+        "画布与空间"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-2b70cf9eb06e065a79",
+      "label": "三维模型",
+      "category": "ar-vr",
+      "tags": [
+        "Figma",
+        "device / cube_3d",
+        "画布与空间"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-72679b8e7bddc44cde",
+      "label": "自动环游",
+      "category": "ar-vr",
+      "tags": [
+        "Figma",
+        "Group 10",
+        "画布与空间"
+      ],
+      "renderMode": "fill",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 12 11",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-dbdf62fc71aef079a5",
+      "label": "陈列",
+      "category": "files",
+      "tags": [
+        "Figma",
+        "file / box",
+        "画布与空间"
+      ],
+      "renderMode": "fill",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-fa6554144b34ee3ddd",
+      "label": "门店",
+      "category": "home-buildings",
+      "tags": [
+        "Figma",
+        "building / store",
+        "画布与空间"
+      ],
+      "renderMode": "fill",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-27ec1ed5b85e86d283",
+      "label": "楼宇",
+      "category": "home-buildings",
+      "tags": [
+        "Figma",
+        "building / building_5",
+        "画布与空间"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-3ec13dc3835d2149bb",
+      "label": "审核通过",
+      "category": "files",
+      "tags": [
+        "Figma",
+        "icon/审核通过-线",
+        "审核与标记"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-29bd1fe4d6cd221998",
+      "label": "审核未通过",
+      "category": "files",
+      "tags": [
+        "Figma",
+        "icon/审核未通过-线",
+        "审核与标记"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-4022c2b77cabd41d9b",
+      "label": "审批通过",
+      "category": "general",
+      "tags": [
+        "Figma",
+        "Frame 320",
+        "审核与标记"
+      ],
+      "renderMode": "fill",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 35 35",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-8ec962908fcc94fec6",
+      "label": "审批驳回",
+      "category": "general",
+      "tags": [
+        "Figma",
+        "Frame 320",
+        "审核与标记"
+      ],
+      "renderMode": "fill",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 35 35",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-329be9bc543b1e7948",
+      "label": "对勾",
+      "category": "general",
+      "tags": [
+        "Figma",
+        "icon/check-勾符号",
+        "审核与标记"
+      ],
+      "renderMode": "fill",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-7831bd937dace3f23d",
+      "label": "选中角标",
+      "category": "general",
+      "tags": [
+        "Figma",
+        "Group 9",
+        "审核与标记"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 20 20",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-3e66d1acac019683e0",
+      "label": "警示",
+      "category": "security",
+      "tags": [
+        "Figma",
+        "icon/error-circle-filled-警示圆",
+        "审核与标记"
+      ],
+      "renderMode": "fill",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-8b2e725b5efd348402",
+      "label": "风险提示",
+      "category": "security",
+      "tags": [
+        "Figma",
+        "system / alert_diamond",
+        "审核与标记"
+      ],
+      "renderMode": "fill",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-8f50426307eae2f042",
+      "label": "视角标记",
+      "category": "maps",
+      "tags": [
+        "Figma",
+        "Group 12",
+        "审核与标记"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 25 27",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-d6fe7789a6aafbf534",
+      "label": "位置标记",
+      "category": "maps",
+      "tags": [
+        "Figma",
+        "散射",
+        "审核与标记"
+      ],
+      "renderMode": "fill",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 24 25",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-b93acfc5e25272d338",
+      "label": "当前版本",
+      "category": "general",
+      "tags": [
+        "Figma",
+        "Frame 306",
+        "审核与标记"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 24 24",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-6451efdca9cbc833ce",
+      "label": "胶片",
+      "category": "media",
+      "tags": [
+        "Figma",
+        "media / film",
+        "审片与其他"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-32146ef39198be9acf",
+      "label": "直播",
+      "category": "media",
+      "tags": [
+        "Figma",
+        "media / live",
+        "审片与其他"
+      ],
+      "renderMode": "fill",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-e654a93b6af2537700",
+      "label": "播放",
+      "category": "media",
+      "tags": [
+        "Figma",
+        "media / play",
+        "审片与其他"
+      ],
+      "renderMode": "fill",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 20 20",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-a00e3230adaf5a14d9",
+      "label": "暂停",
+      "category": "media",
+      "tags": [
+        "Figma",
+        "media / pause",
+        "审片与其他"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 20 20",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-fc6132c74fc7e6f057",
+      "label": "发送",
+      "category": "communication",
+      "tags": [
+        "Figma",
+        "发送",
+        "审片与其他"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-e6fb63ffc2bf67d54c",
+      "label": "网络",
+      "category": "technology-devices",
+      "tags": [
+        "Figma",
+        "Icon",
+        "审片与其他"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 14 14",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-fc4ac076814b0b13dc",
+      "label": "浅色模式",
+      "category": "general",
+      "tags": [
+        "Figma",
+        "Icon",
+        "审片与其他"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-b83146f3ab64dbde75",
+      "label": "需求设计",
+      "category": "design-development",
+      "tags": [
+        "Figma",
+        "需求设计",
+        "审片与其他"
+      ],
+      "renderMode": "stroke",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-dc9c466e8a858835dc",
+      "label": "斜杠",
+      "category": "signs-symbols",
+      "tags": [
+        "Figma",
+        "icon/slash-斜杠",
+        "审片与其他"
+      ],
+      "renderMode": "fill",
+      "license": "project-source",
+      "collection": "custom",
+      "viewBox": "0 0 16 16",
+      "project": "figma-ecb98c003709ea"
     }
   ],
   "imageCategories": [
@@ -219735,12 +221055,136 @@
           "source": "upscaled"
         }
       }
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-223cdead0d86c9839b",
+      "label": "图片设计稿",
+      "category": "other",
+      "tags": [
+        "Figma",
+        "文件图标",
+        "文件与附件"
+      ],
+      "format": "png",
+      "width": 24,
+      "height": 24,
+      "bytes": 1316,
+      "path": "images/other/figma-ecb98c003709ea--fig-223cdead0d86c9839b.png",
+      "project": "figma-ecb98c003709ea",
+      "scale": 1,
+      "scales": {
+        "1": {
+          "path": "images/other/figma-ecb98c003709ea--fig-223cdead0d86c9839b.png",
+          "width": 24,
+          "height": 24,
+          "bytes": 1316,
+          "source": "original"
+        },
+        "2": {
+          "path": "images/other/figma-ecb98c003709ea--fig-223cdead0d86c9839b@2x.png",
+          "width": 48,
+          "height": 48,
+          "bytes": 3733,
+          "source": "figma"
+        },
+        "4": {
+          "path": "images/other/figma-ecb98c003709ea--fig-223cdead0d86c9839b@4x.png",
+          "width": 96,
+          "height": 96,
+          "bytes": 11242,
+          "source": "figma"
+        }
+      }
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-01e14bf7ca695d98b3",
+      "label": "运营文档",
+      "category": "other",
+      "tags": [
+        "Figma",
+        "文件图标",
+        "文件与附件"
+      ],
+      "format": "png",
+      "width": 25,
+      "height": 25,
+      "bytes": 1442,
+      "path": "images/other/figma-ecb98c003709ea--fig-01e14bf7ca695d98b3.png",
+      "project": "figma-ecb98c003709ea",
+      "scale": 1,
+      "scales": {
+        "1": {
+          "path": "images/other/figma-ecb98c003709ea--fig-01e14bf7ca695d98b3.png",
+          "width": 25,
+          "height": 25,
+          "bytes": 1442,
+          "source": "original"
+        },
+        "2": {
+          "path": "images/other/figma-ecb98c003709ea--fig-01e14bf7ca695d98b3@2x.png",
+          "width": 50,
+          "height": 50,
+          "bytes": 3824,
+          "source": "figma"
+        },
+        "4": {
+          "path": "images/other/figma-ecb98c003709ea--fig-01e14bf7ca695d98b3@4x.png",
+          "width": 99,
+          "height": 99,
+          "bytes": 11236,
+          "source": "figma"
+        }
+      }
+    },
+    {
+      "name": "figma-ecb98c003709ea--fig-36d09a114cbdb2c2f3",
+      "label": "飞书文档",
+      "category": "other",
+      "tags": [
+        "Figma",
+        "文件图标",
+        "文件与附件"
+      ],
+      "format": "png",
+      "width": 24,
+      "height": 24,
+      "bytes": 1124,
+      "path": "images/other/figma-ecb98c003709ea--fig-36d09a114cbdb2c2f3.png",
+      "project": "figma-ecb98c003709ea",
+      "scale": 1,
+      "scales": {
+        "1": {
+          "path": "images/other/figma-ecb98c003709ea--fig-36d09a114cbdb2c2f3.png",
+          "width": 24,
+          "height": 24,
+          "bytes": 1124,
+          "source": "original"
+        },
+        "2": {
+          "path": "images/other/figma-ecb98c003709ea--fig-36d09a114cbdb2c2f3@2x.png",
+          "width": 48,
+          "height": 48,
+          "bytes": 3039,
+          "source": "figma"
+        },
+        "4": {
+          "path": "images/other/figma-ecb98c003709ea--fig-36d09a114cbdb2c2f3@4x.png",
+          "width": 96,
+          "height": 96,
+          "bytes": 9253,
+          "source": "figma"
+        }
+      }
     }
   ],
   "projects": [
     {
       "id": "figma-a4980dc640a96e",
       "label": "Winner Harness"
+    },
+    {
+      "id": "figma-ecb98c003709ea",
+      "label": "JQ-MD"
     }
   ]
 }
